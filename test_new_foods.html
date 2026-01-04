@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试新添加的食物</title>
+    <script src="index.html"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f5f5f5;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>测试新添加的食物</h1>
+    
+    <div class="test-section">
+        <h2>食物数据库查询测试</h2>
+        <button onclick="testFoodSearch('面条')">查询面条</button>
+        <button onclick="testFoodSearch('全麦面条')">查询全麦面条</button>
+        <button onclick="testFoodSearch('白面包')">查询白面包</button>
+        <button onclick="testFoodSearch('全麦面包')">查询全麦面包</button>
+        <button onclick="displayAllFoods()">显示所有食物</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>餐食添加测试</h2>
+        <button onclick="addNoodleToMeal()">添加面条到午餐</button>
+        <button onclick="addBreadToMeal()">添加白面包到早餐</button>
+        <button onclick="clearAllData()">清除所有数据</button>
+    </div>
+    
+    <div id="result"></div>
+    
+    <script>
+        // 等待页面加载完成
+        window.addEventListener('load', function() {
+            // 清除本地存储以确保测试环境干净
+            localStorage.clear();
+            console.log('本地存储已清空');
+        });
+        
+        function testFoodSearch(foodName) {
+            const resultDiv = document.getElementById('result');
+            try {
+                // 使用AIAssistant.findFood方法查询食物
+                const food = AIAssistant.findFood(foodName);
+                
+                if (food) {
+                    resultDiv.innerHTML += `<p><strong>找到食物: ${food.name}</strong></p>`;
+                    resultDiv.innerHTML += `<p>ID: ${food.id}</p>`;
+                    resultDiv.innerHTML += `<p>分类: ${food.category}</p>`;
+                    resultDiv.innerHTML += `<p>卡路里: ${food.calories} kcal</p>`;
+                    resultDiv.innerHTML += `<p>碳水化合物: ${food.carbs} g</p>`;
+                    resultDiv.innerHTML += `<p>蛋白质: ${food.protein} g</p>`;
+                    resultDiv.innerHTML += `<p>脂肪: ${food.fat} g</p>`;
+                    resultDiv.innerHTML += `<p>纤维: ${food.fiber} g</p>`;
+                    resultDiv.innerHTML += `<hr>`;
+                } else {
+                    resultDiv.innerHTML += `<p style="color: red;">未找到食物: ${foodName}</p><hr>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML += `<p style="color: red;">查询出错: ${error.message}</p><hr>`;
+            }
+        }
+        
+        function displayAllFoods() {
+            const resultDiv = document.getElementById('result');
+            try {
+                // 直接访问foodDatabase数组
+                if (typeof foodDatabase !== 'undefined' && Array.isArray(foodDatabase)) {
+                    resultDiv.innerHTML += `<p><strong>所有食物数据库内容:</strong></p>`;
+                    
+                    // 按ID排序
+                    const sortedFoods = [...foodDatabase].sort((a, b) => a.id - b.id);
+                    
+                    sortedFoods.forEach(food => {
+                        resultDiv.innerHTML += `<p>ID: ${food.id}, 名称: ${food.name}, 分类: ${food.category}, 卡路里: ${food.calories}</p>`;
+                    });
+                    
+                    resultDiv.innerHTML += `<hr>`;
+                } else {
+                    resultDiv.innerHTML += `<p style="color: red;">无法访问食物数据库</p><hr>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML += `<p style="color: red;">显示食物出错: ${error.message}</p><hr>`;
+            }
+        }
+        
+        function addNoodleToMeal() {
+            const resultDiv = document.getElementById('result');
+            try {
+                // 创建测试用户数据
+                if (!localStorage.getItem('userData')) {
+                    const userData = {
+                        meals: [],
+                        totalCalories: 0,
+                        macros: { carbs: 0, protein: 0, fat: 0 },
+                        timestamp: new Date().toISOString()
+                    };
+                    localStorage.setItem('userData', JSON.stringify(userData));
+                }
+                
+                // 模拟添加面条到午餐
+                const userData = JSON.parse(localStorage.getItem('userData'));
+                const food = AIAssistant.findFood('面条');
+                
+                if (food) {
+                    const mealItem = {
+                        id: Date.now(),
+                        name: food.name,
+                        quantity: 1,
+                        calories: food.calories,
+                        macros: {
+                            carbs: food.carbs,
+                            protein: food.protein,
+                            fat: food.fat
+                        },
+                        timestamp: new Date().toISOString()
+                    };
+                    
+                    userData.meals.push(mealItem);
+                    
+                    // 更新总卡路里和宏量营养素
+                    userData.totalCalories += mealItem.calories;
+                    userData.macros.carbs += mealItem.macros.carbs;
+                    userData.macros.protein += mealItem.macros.protein;
+                    userData.macros.fat += mealItem.macros.fat;
+                    
+                    localStorage.setItem('userData', JSON.stringify(userData));
+                    
+                    resultDiv.innerHTML += `<p style="color: green;">成功添加${mealItem.quantity}份${mealItem.name}到午餐</p>`;
+                    resultDiv.innerHTML += `<p>当前总卡路里: ${userData.totalCalories}</p>`;
+                    resultDiv.innerHTML += `<hr>`;
+                } else {
+                    resultDiv.innerHTML += `<p style="color: red;">无法添加面条，因为未找到该食物</p><hr>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML += `<p style="color: red;">添加面条出错: ${error.message}</p><hr>`;
+            }
+        }
+        
+        function addBreadToMeal() {
+            const resultDiv = document.getElementById('result');
+            try {
+                // 创建测试用户数据
+                if (!localStorage.getItem('userData')) {
+                    const userData = {
+                        meals: [],
+                        totalCalories: 0,
+                        macros: { carbs: 0, protein: 0, fat: 0 },
+                        timestamp: new Date().toISOString()
+                    };
+                    localStorage.setItem('userData', JSON.stringify(userData));
+                }
+                
+                // 模拟添加白面包到早餐
+                const userData = JSON.parse(localStorage.getItem('userData'));
+                const food = AIAssistant.findFood('白面包');
+                
+                if (food) {
+                    const mealItem = {
+                        id: Date.now(),
+                        name: food.name,
+                        quantity: 2,
+                        calories: food.calories * 2,
+                        macros: {
+                            carbs: food.carbs * 2,
+                            protein: food.protein * 2,
+                            fat: food.fat * 2
+                        },
+                        timestamp: new Date().toISOString()
+                    };
+                    
+                    userData.meals.push(mealItem);
+                    
+                    // 更新总卡路里和宏量营养素
+                    userData.totalCalories += mealItem.calories;
+                    userData.macros.carbs += mealItem.macros.carbs;
+                    userData.macros.protein += mealItem.macros.protein;
+                    userData.macros.fat += mealItem.macros.fat;
+                    
+                    localStorage.setItem('userData', JSON.stringify(userData));
+                    
+                    resultDiv.innerHTML += `<p style="color: green;">成功添加${mealItem.quantity}份${mealItem.name}到早餐</p>`;
+                    resultDiv.innerHTML += `<p>当前总卡路里: ${userData.totalCalories}</p>`;
+                    resultDiv.innerHTML += `<hr>`;
+                } else {
+                    resultDiv.innerHTML += `<p style="color: red;">无法添加白面包，因为未找到该食物</p><hr>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML += `<p style="color: red;">添加白面包出错: ${error.message}</p><hr>`;
+            }
+        }
+        
+        function clearAllData() {
+            localStorage.clear();
+            document.getElementById('result').innerHTML += `<p style="color: blue;">已清除所有本地存储数据</p><hr>`;
+        }
+    </script>
+</body>
+</html>

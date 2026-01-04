@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>按钮事件测试</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 font-sans">
+    <div class="max-w-4xl mx-auto p-6 bg-white shadow-lg rounded-lg mt-8">
+        <h1 class="text-2xl font-bold mb-4">按钮事件测试结果</h1>
+        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
+            <pre id="test-results" class="whitespace-pre-wrap text-sm font-mono"></pre>
+        </div>
+        <div class="mt-4">
+            <button id="run-test-btn" class="bg-primary text-white px-4 py-2 rounded-lg">
+                <i class="fa fa-play mr-1"></i> 运行测试
+            </button>
+            <button id="open-app-btn" class="bg-secondary text-white px-4 py-2 rounded-lg ml-2">
+                <i class="fa fa-external-link mr-1"></i> 打开主应用
+            </button>
+        </div>
+    </div>
+
+    <!-- 引入主应用的HTML文件 -->
+    <iframe id="app-iframe" src="index.html" style="display: none;"></iframe>
+
+    <script>
+        // 运行测试函数
+        async function runTest() {
+            const results = document.getElementById('test-results');
+            results.innerHTML = '正在运行测试...';
+
+            try {
+                // 等待iframe加载完成
+                const iframe = document.getElementById('app-iframe');
+                await new Promise(resolve => iframe.onload = resolve);
+
+                // 访问iframe中的内容
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                const iframeWin = iframe.contentWindow;
+
+                // 在iframe中运行测试脚本
+                iframeWin.eval(`
+                    console.log('=== 开始测试按钮事件 ===');
+                    let testOutput = '';
+
+                    // 测试餐食标签页按钮
+                    testOutput += '\n1. 测试餐食标签页按钮:\n';
+                    const mealTabs = document.querySelectorAll('.meal-tab');
+                    testOutput += `找到 ${mealTabs.length} 个餐食标签页按钮\n`;
+
+                    mealTabs.forEach((tab, index) => {
+                        testOutput += `  按钮 ${index + 1}: ${tab.textContent.trim()}, 类名: ${tab.className}\n`;
+                        testOutput += `  点击事件处理函数存在: ${!!tab.onclick}\n`;
+                        testOutput += `  data-meal属性: ${tab.getAttribute('data-meal')}\n`;
+                    });
+
+                    // 测试添加餐食按钮
+                    testOutput += '\n2. 测试添加餐食按钮:\n';
+                    const addMealBtn = document.getElementById('add-meal-btn');
+                    if (addMealBtn) {
+                        testOutput += `  按钮存在，类名: ${addMealBtn.className}\n`;
+                        testOutput += `  点击事件处理函数存在: ${!!addMealBtn.onclick}\n`;
+                    } else {
+                        testOutput += '  按钮不存在\n';
+                    }
+
+                    // 测试添加食物按钮
+                    testOutput += '\n3. 测试添加食物按钮:\n';
+                    const addFoodBtns = document.querySelectorAll('.add-food-btn');
+                    testOutput += `找到 ${addFoodBtns.length} 个添加食物按钮\n`;
+
+                    addFoodBtns.forEach((btn, index) => {
+                        testOutput += `  按钮 ${index + 1}: 文本: ${btn.textContent.trim()}, 类名: ${btn.className}\n`;
+                        testOutput += `  点击事件处理函数存在: ${!!btn.onclick}\n`;
+                        testOutput += `  data-meal属性: ${btn.getAttribute('data-meal')}\n`;
+                    });
+
+                    // 测试页面导航函数
+                    testOutput += '\n4. 测试页面导航函数:\n';
+                    testOutput += `navigateToPage函数存在: ${typeof navigateToPage === 'function'}\n`;
+
+                    // 测试用户数据
+                    testOutput += '\n5. 测试用户数据:\n';
+                    if (typeof userData !== 'undefined') {
+                        testOutput += `userData存在: ${!!userData}\n`;
+                        testOutput += `selectedMealType: ${userData.selectedMealType}\n`;
+                    }
+
+                    testOutput += '\n=== 按钮事件测试完成 ===\n';
+                    testOutput;
+                `);
+
+                // 获取iframe中的console输出
+                const iframeConsole = [];
+                const originalLog = iframeWin.console.log;
+                iframeWin.console.log = function(...args) {
+                    iframeConsole.push(args.join(' '));
+                    originalLog.apply(this, arguments);
+                };
+
+                // 重新运行测试脚本以捕获console输出
+                const testOutput = iframeWin.eval(`
+                    console.log('=== 开始测试按钮事件 ===');
+                    let testOutput = '';
+
+                    // 测试餐食标签页按钮
+                    testOutput += '\n1. 测试餐食标签页按钮:\n';
+                    const mealTabs = document.querySelectorAll('.meal-tab');
+                    testOutput += `找到 ${mealTabs.length} 个餐食标签页按钮\n`;
+
+                    mealTabs.forEach((tab, index) => {
+                        testOutput += `  按钮 ${index + 1}: ${tab.textContent.trim()}, 类名: ${tab.className}\n`;
+                        testOutput += `  点击事件处理函数存在: ${!!tab.onclick}\n`;
+                        testOutput += `  data-meal属性: ${tab.getAttribute('data-meal')}\n`;
+                    });
+
+                    // 测试添加餐食按钮
+                    testOutput += '\n2. 测试添加餐食按钮:\n';
+                    const addMealBtn = document.getElementById('add-meal-btn');
+                    if (addMealBtn) {
+                        testOutput += `  按钮存在，类名: ${addMealBtn.className}\n`;
+                        testOutput += `  点击事件处理函数存在: ${!!addMealBtn.onclick}\n`;
+                    } else {
+                        testOutput += '  按钮不存在\n';
+                    }
+
+                    // 测试添加食物按钮
+                    testOutput += '\n3. 测试添加食物按钮:\n';
+                    const addFoodBtns = document.querySelectorAll('.add-food-btn');
+                    testOutput += `找到 ${addFoodBtns.length} 个添加食物按钮\n`;
+
+                    addFoodBtns.forEach((btn, index) => {
+                        testOutput += `  按钮 ${index + 1}: 文本: ${btn.textContent.trim()}, 类名: ${btn.className}\n`;
+                        testOutput += `  点击事件处理函数存在: ${!!btn.onclick}\n`;
+                        testOutput += `  data-meal属性: ${btn.getAttribute('data-meal')}\n`;
+                    });
+
+                    // 测试页面导航函数
+                    testOutput += '\n4. 测试页面导航函数:\n';
+                    testOutput += `navigateToPage函数存在: ${typeof navigateToPage === 'function'}\n`;
+
+                    // 测试用户数据
+                    testOutput += '\n5. 测试用户数据:\n';
+                    if (typeof userData !== 'undefined') {
+                        testOutput += `userData存在: ${!!userData}\n`;
+                        testOutput += `selectedMealType: ${userData.selectedMealType}\n`;
+                    }
+
+                    testOutput += '\n=== 按钮事件测试完成 ===\n';
+                    testOutput;
+                `);
+
+                // 显示测试结果
+                results.innerHTML = testOutput;
+            } catch (error) {
+                results.innerHTML = `测试失败: ${error.message}`;
+                console.error('测试失败:', error);
+            }
+        }
+
+        // 绑定按钮事件
+        document.getElementById('run-test-btn').onclick = runTest;
+        document.getElementById('open-app-btn').onclick = () => {
+            window.open('index.html', '_blank');
+        };
+    </script>
+</body>
+</html>

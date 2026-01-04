@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>updateUserNutrition修复验证</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+        .data-display { margin: 10px 0; padding: 10px; background-color: #f5f5f5; border-radius: 5px; font-family: monospace; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .info { color: blue; }
+        .progress-ring { width: 100px; height: 100px; margin: 0 auto; }
+        .calorie-display { text-align: center; margin: 10px 0; }
+        .calorie-value { font-size: 36px; font-weight: bold; color: #4CAF50; }
+        .calorie-unit { font-size: 18px; color: #666; }
+    </style>
+</head>
+<body>
+    <h1>updateUserNutrition函数修复验证</h1>
+    
+    <div class="test-section">
+        <h2>1. 当前营养数据</h2>
+        <div id="currentNutrition" class="data-display">
+            加载中...
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. 餐食列表</h2>
+        <div id="mealList" class="data-display">
+            餐食列表...
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. 测试功能</h2>
+        <button onclick="addTestMeal()">添加测试餐食</button>
+        <button onclick="clearAllMeals()">清除所有餐食</button>
+        <button onclick="testUpdateUserNutrition()">执行updateUserNutrition</button>
+        <div id="testResult" class="data-display info">
+            点击按钮进行测试
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. 卡路里进度环</h2>
+        <div style="display: flex; justify-content: center; align-items: center;">
+            <svg class="progress-ring" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="35" />
+                <circle cx="50" cy="50" r="35" class="progress" id="progress-ring" />
+            </svg>
+            <div class="calorie-display">
+                <div class="calorie-value" id="calorie-value">0</div>
+                <div class="calorie-unit">kcal</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 模拟userData对象
+        let userData = {
+            currentCalories: 0,
+            targetCalories: 1200,
+            macros: {
+                carbs: 0,
+                protein: 0,
+                fat: 0
+            },
+            meals: {
+                breakfast: [],
+                lunch: [],
+                dinner: [],
+                snack: []
+            }
+        };
+        
+        // 修复后的updateUserNutrition函数
+        function updateUserNutrition() {
+            console.log('=== updateUserNutrition函数执行 ===');
+            
+            let totalCalories = 0;
+            let totalCarbs = 0;
+            let totalProtein = 0;
+            let totalFat = 0;
+            
+            // 确保meals对象存在
+            if (!userData.meals) {
+                userData.meals = {
+                    breakfast: [],
+                    lunch: [],
+                    dinner: [],
+                    snack: []
+                };
+            }
+            
+            // 计算所有餐食的总热量和营养素
+            for (const mealType in userData.meals) {
+                if (userData.meals[mealType]) {
+                    console.log(`餐食类型: ${mealType}，餐食项数量: ${userData.meals[mealType].length}`);
+                    userData.meals[mealType].forEach(item => {
+                        console.log(`餐食项: ${item.name}，数量: ${item.quantity}`);
+                        
+                        // 直接使用item中存储的营养数据（修复后的逻辑）
+                        const itemCalories = item.calories || 0;
+                        const itemCarbs = (item.macros?.carbs) || 0;
+                        const itemProtein = (item.macros?.protein) || 0;
+                        const itemFat = (item.macros?.fat) || 0;
+                        
+                        totalCalories += itemCalories;
+                        totalCarbs += itemCarbs;
+                        totalProtein += itemProtein;
+                        totalFat += itemFat;
+                        
+                        console.log(`添加: ${itemCalories}卡路里, ${itemCarbs}g碳水, ${itemProtein}g蛋白质, ${itemFat}g脂肪`);
+                    });
+                }
+            }
+            
+            // 更新用户数据
+            userData.currentCalories = Math.round(totalCalories);
+            userData.macros = {
+                carbs: Math.round(totalCarbs),
+                protein: Math.round(totalProtein),
+                fat: Math.round(totalFat)
+            };
+            
+            console.log('更新后的userData:', JSON.stringify(userData, null, 2));
+            console.log(`总热量: ${userData.currentCalories}卡路里`);
+            console.log(`总碳水: ${userData.macros.carbs}g`);
+            console.log(`总蛋白质: ${userData.macros.protein}g`);
+            console.log(`总脂肪: ${userData.macros.fat}g`);
+            
+            // 更新UI
+            updateDisplay();
+            updateProgressRing();
+            
+            return userData;
+        }
+        
+        // 更新显示
+        function updateDisplay() {
+            // 更新当前营养数据
+            const nutritionDisplay = document.getElementById('currentNutrition');
+            nutritionDisplay.innerHTML = `
+当前总热量: ${userData.currentCalories} / ${userData.targetCalories} kcal
+总碳水: ${userData.macros.carbs} g
+总蛋白质: ${userData.macros.protein} g
+总脂肪: ${userData.macros.fat} g
+            `;
+            
+            // 更新餐食列表
+            const mealListDisplay = document.getElementById('mealList');
+            let mealListHtml = '';
+            
+            for (const mealType in userData.meals) {
+                if (userData.meals[mealType] && userData.meals[mealType].length > 0) {
+                    mealListHtml += `<h4>${mealType}:</h4>`;
+                    userData.meals[mealType].forEach(item => {
+                        mealListHtml += `${item.name} (${item.quantity}) - ${item.calories} kcal<br>`;
+                        mealListHtml += `  碳水: ${item.macros?.carbs}g, 蛋白质: ${item.macros?.protein}g, 脂肪: ${item.macros?.fat}g<br>`;
+                    });
+                    mealListHtml += '<br>';
+                }
+            }
+            
+            if (mealListHtml === '') {
+                mealListHtml = '暂无餐食';
+            }
+            
+            mealListDisplay.innerHTML = mealListHtml;
+        }
+        
+        // 更新进度环
+        function updateProgressRing() {
+            const ring = document.getElementById('progress-ring');
+            const calorieValue = document.getElementById('calorie-value');
+            
+            // 计算进度
+            const percentage = (userData.currentCalories / userData.targetCalories) * 100;
+            const clampedPercentage = Math.min(100, percentage);
+            
+            // 更新进度环
+            const circumference = 2 * Math.PI * 35; // 2πr，r=35
+            const offset = circumference - (clampedPercentage / 100) * circumference;
+            ring.style.strokeDasharray = `${circumference} ${circumference}`;
+            ring.style.strokeDashoffset = offset;
+            ring.style.stroke = '#4CAF50';
+            ring.style.fill = 'none';
+            ring.style.strokeWidth = '8';
+            ring.style.strokeLinecap = 'round';
+            
+            // 更新卡路里值
+            calorieValue.textContent = userData.currentCalories;
+        }
+        
+        // 添加测试餐食
+        function addTestMeal() {
+            const testResult = document.getElementById('testResult');
+            
+            try {
+                // 测试餐食数据（模拟真实餐食项结构）
+                const testMeals = [
+                    {
+                        id: Date.now(),
+                        timestamp: new Date().toISOString(),
+                        name: '米饭',
+                        calories: 200,
+                        quantity: 2,
+                        image: 'rice.png',
+                        macros: {
+                            carbs: 45,
+                            protein: 4,
+                            fat: 0.5
+                        }
+                    },
+                    {
+                        id: Date.now() + 1,
+                        timestamp: new Date().toISOString(),
+                        name: '鸡蛋',
+                        calories: 144,
+                        quantity: 2,
+                        image: 'egg.png',
+                        macros: {
+                            carbs: 1.2,
+                            protein: 12.6,
+                            fat: 9.6
+                        }
+                    },
+                    {
+                        id: Date.now() + 2,
+                        timestamp: new Date().toISOString(),
+                        name: '苹果',
+                        calories: 95,
+                        quantity: 1,
+                        image: 'apple.png',
+                        macros: {
+                            carbs: 25,
+                            protein: 0.5,
+                            fat: 0.3
+                        }
+                    }
+                ];
+                
+                // 随机选择一个餐食
+                const randomMeal = testMeals[Math.floor(Math.random() * testMeals.length)];
+                const randomMealType = ['breakfast', 'lunch', 'dinner', 'snack'][Math.floor(Math.random() * 4)];
+                
+                // 添加到餐食列表
+                userData.meals[randomMealType].push(randomMeal);
+                
+                // 更新结果
+                testResult.innerHTML = `<span class="success">✅ 成功添加餐食：${randomMeal.name}到${randomMealType}</span>`;
+                
+                // 更新显示
+                updateDisplay();
+                
+            } catch (error) {
+                testResult.innerHTML = `<span class="error">❌ 错误：${error.message}</span>`;
+            }
+        }
+        
+        // 清除所有餐食
+        function clearAllMeals() {
+            const testResult = document.getElementById('testResult');
+            
+            try {
+                // 重置餐食列表
+                userData.meals = {
+                    breakfast: [],
+                    lunch: [],
+                    dinner: [],
+                    snack: []
+                };
+                
+                // 重置营养数据
+                userData.currentCalories = 0;
+                userData.macros = {
+                    carbs: 0,
+                    protein: 0,
+                    fat: 0
+                };
+                
+                // 更新结果
+                testResult.innerHTML = `<span class="success">✅ 已清除所有餐食</span>`;
+                
+                // 更新显示
+                updateDisplay();
+                updateProgressRing();
+                
+            } catch (error) {
+                testResult.innerHTML = `<span class="error">❌ 错误：${error.message}</span>`;
+            }
+        }
+        
+        // 测试updateUserNutrition函数
+        function testUpdateUserNutrition() {
+            const testResult = document.getElementById('testResult');
+            
+            try {
+                const result = updateUserNutrition();
+                
+                testResult.innerHTML = `
+<span class="success">✅ updateUserNutrition执行成功！</span>
+总热量: ${result.currentCalories} / ${result.targetCalories} kcal
+总碳水: ${result.macros.carbs} g
+总蛋白质: ${result.macros.protein} g
+总脂肪: ${result.macros.fat} g
+                `;
+                
+            } catch (error) {
+                testResult.innerHTML = `<span class="error">❌ 错误：${error.message}</span>`;
+            }
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('load', () => {
+            updateDisplay();
+            updateProgressRing();
+        });
+    </script>
+</body>
+</html>

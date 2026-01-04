@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账号恢复工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button.reset {
+            background-color: #ff9800;
+        }
+        button.reset:hover {
+            background-color: #f57c00;
+        }
+        button.danger {
+            background-color: #f44336;
+        }
+        button.danger:hover {
+            background-color: #d32f2f;
+        }
+        input {
+            padding: 8px;
+            margin: 5px 0;
+            width: 250px;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f5f5f5;
+            border-radius: 5px;
+        }
+        .error {
+            color: red;
+        }
+        .success {
+            color: green;
+        }
+        .info {
+            color: blue;
+        }
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            background-color: #eee;
+            padding: 10px;
+            border-radius: 3px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>账号恢复工具</h1>
+    <p>欢迎使用账号恢复工具，我们将帮助您重新登录并恢复您的膳食数据。</p>
+    
+    <div class="test-section">
+        <h2>1. 登录测试</h2>
+        <div>
+            <label for="email">邮箱:</label><br>
+            <input type="email" id="email" placeholder="请输入邮箱" value="2658103331@qq.com"><br>
+            <label for="password">密码:</label><br>
+            <input type="password" id="password" placeholder="请输入密码" value="password123"><br>
+            <button onclick="testLogin()">尝试登录</button>
+            <button onclick="testLocalStorage()">检查本地数据</button>
+            <button class="danger" onclick="clearLocalStorage()">清除本地数据</button>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. 密码重置</h2>
+        <div>
+            <label for="reset-email">邮箱:</label><br>
+            <input type="email" id="reset-email" placeholder="请输入要重置的邮箱" value="2658103331@qq.com"><br>
+            <button class="reset" onclick="resetPassword()">重置密码</button>
+            <p><small>注意：密码将被重置为 "password123"，请登录后尽快修改。</small></p>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. 数据恢复</h2>
+        <div>
+            <button onclick="restoreUserData()">从服务器恢复数据</button>
+            <button onclick="testBackendConnection()">测试后端连接</button>
+        </div>
+    </div>
+    
+    <div id="result"></div>
+    
+    <script>
+        const API_BASE_URL = 'http://localhost:3000';
+        
+        // API请求函数
+        async function apiRequest(url, method = 'GET', data = null) {
+            const options = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                credentials: 'include' // 包含cookie和认证信息
+            };
+            
+            if (data) {
+                options.body = JSON.stringify(data);
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}${url}`, options);
+                return await response.json();
+            } catch (error) {
+                console.error('API请求失败:', error);
+                throw error;
+            }
+        }
+        
+        // 显示结果
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            const div = document.createElement('div');
+            div.className = type;
+            div.innerHTML = message;
+            resultDiv.appendChild(div);
+            resultDiv.scrollTop = resultDiv.scrollHeight;
+        }
+        
+        // 清空结果
+        function clearResult() {
+            document.getElementById('result').innerHTML = '';
+        }
+        
+        // 测试登录功能
+        async function testLogin() {
+            clearResult();
+            showResult('<p>正在尝试登录...</p>', 'info');
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                // 调用登录API
+                const response = await apiRequest('/api/login', 'POST', {
+                    email,
+                    password
+                });
+                
+                console.log('登录响应:', response);
+                
+                if (response.success) {
+                    showResult('<p class="success">登录成功！</p>', 'success');
+                    showResult(`<p>用户信息:</p><pre>${JSON.stringify(response.user, null, 2)}</pre>`, 'info');
+                    
+                    // 保存用户信息到localStorage
+                    localStorage.setItem('currentUser', JSON.stringify(response.user));
+                    showResult('<p class="success">用户信息已保存到本地</p>', 'success');
+                    
+                    // 获取营养数据
+                    showResult('<p>正在获取用户营养数据...</p>', 'info');
+                    const nutritionResponse = await apiRequest(`/api/nutrition/${response.user.id}`);
+                    
+                    if (nutritionResponse.success) {
+                        showResult('<p class="success">营养数据获取成功！</p>', 'success');
+                        showResult(`<p>营养数据:</p><pre>${JSON.stringify(nutritionResponse.data, null, 2)}</pre>`, 'info');
+                        localStorage.setItem(`userNutrition_${response.user.id}`, JSON.stringify(nutritionResponse.data));
+                        showResult('<p class="success">营养数据已保存到本地</p>', 'success');
+                        
+                        // 自动导航到主页面
+                        setTimeout(() => {
+                            showResult('<p class="success">登录成功，正在跳转到主页面...</p>', 'success');
+                            window.location.href = 'index.html';
+                        }, 2000);
+                    } else {
+                        showResult(`<p class="error">获取营养数据失败: ${nutritionResponse.message}</p>`, 'error');
+                    }
+                    
+                } else {
+                    showResult(`<p class="error">登录失败: ${response.message}</p>`, 'error');
+                    
+                    // 如果是密码错误，显示重置密码选项
+                    if (response.message === '密码错误') {
+                        showResult('<p class="info">您可以尝试使用密码重置功能</p>', 'info');
+                    }
+                }
+                
+            } catch (error) {
+                showResult(`<p class="error">发生错误: ${error.message}</p>`, 'error');
+                showResult('<p class="error">请检查网络连接和后端服务器状态</p>', 'error');
+                console.error('登录测试失败:', error);
+            }
+        }
+        
+        // 检查LocalStorage
+        function testLocalStorage() {
+            clearResult();
+            showResult('<h3>本地存储内容:</h3>', 'info');
+            
+            if (localStorage.length === 0) {
+                showResult('<p class="error">本地存储为空</p>', 'error');
+                return;
+            }
+            
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                const value = localStorage.getItem(key);
+                
+                // 美化JSON显示
+                try {
+                    const parsed = JSON.parse(value);
+                    showResult(`<p><strong>${key}:</strong></p><pre>${JSON.stringify(parsed, null, 2)}</pre>`, 'info');
+                } catch (e) {
+                    showResult(`<p><strong>${key}:</strong> ${value}</p>`, 'info');
+                }
+            }
+        }
+        
+        // 清除LocalStorage
+        function clearLocalStorage() {
+            if (confirm('确定要清除所有本地数据吗？这将删除当前登录信息和缓存的数据。')) {
+                localStorage.clear();
+                clearResult();
+                showResult('<p class="success">本地存储已清除</p>', 'success');
+            }
+        }
+        
+        // 重置密码
+        async function resetPassword() {
+            clearResult();
+            const email = document.getElementById('reset-email').value;
+            
+            if (!email) {
+                showResult('<p class="error">请输入邮箱地址</p>', 'error');
+                return;
+            }
+            
+            showResult('<p>正在重置密码...</p>', 'info');
+            
+            try {
+                // 调用后端密码重置API
+                const response = await apiRequest('/api/reset-password', 'POST', {
+                    email,
+                    newPassword: 'password123' // 临时密码
+                });
+                
+                if (response.success) {
+                    showResult('<p class="success">密码重置成功！</p>', 'success');
+                    showResult('<p class="info">新密码: password123</p>', 'info');
+                    showResult('<p class="info">请使用新密码登录</p>', 'info');
+                    
+                    // 更新登录表单的密码
+                    document.getElementById('password').value = 'password123';
+                } else {
+                    showResult(`<p class="error">密码重置失败: ${response.message}</p>`, 'error');
+                }
+            } catch (error) {
+                showResult(`<p class="error">发生错误: ${error.message}</p>`, 'error');
+                console.error('密码重置失败:', error);
+            }
+        }
+        
+        // 恢复用户数据
+        async function restoreUserData() {
+            clearResult();
+            
+            // 检查是否已登录
+            const currentUser = localStorage.getItem('currentUser');
+            if (!currentUser) {
+                showResult('<p class="error">请先登录</p>', 'error');
+                return;
+            }
+            
+            const user = JSON.parse(currentUser);
+            
+            showResult('<p>正在从服务器恢复数据...</p>', 'info');
+            
+            try {
+                // 获取营养数据
+                const nutritionResponse = await apiRequest(`/api/nutrition/${user.id}`);
+                
+                if (nutritionResponse.success) {
+                    showResult('<p class="success">营养数据恢复成功！</p>', 'success');
+                    localStorage.setItem(`userNutrition_${user.id}`, JSON.stringify(nutritionResponse.data));
+                    showResult('<p class="success">营养数据已保存到本地</p>', 'success');
+                    
+                    // 提示用户刷新页面
+                    showResult('<p class="info">数据恢复完成，请刷新主页面查看</p>', 'info');
+                } else {
+                    showResult(`<p class="error">数据恢复失败: ${nutritionResponse.message}</p>`, 'error');
+                }
+            } catch (error) {
+                showResult(`<p class="error">发生错误: ${error.message}</p>`, 'error');
+                console.error('数据恢复失败:', error);
+            }
+        }
+        
+        // 测试后端连接
+        async function testBackendConnection() {
+            clearResult();
+            showResult('<p>正在测试后端服务器连接...</p>', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/health`);
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    showResult('<p class="success">后端服务器连接正常</p>', 'success');
+                    showResult(`<p>服务器状态: ${data.message}</p>`, 'info');
+                } else {
+                    showResult('<p class="error">后端服务器连接失败</p>', 'error');
+                }
+            } catch (error) {
+                showResult(`<p class="error">无法连接到后端服务器: ${error.message}</p>`, 'error');
+                showResult('<p class="error">请确保后端服务器已启动</p>', 'error');
+            }
+        }
+        
+        // 页面加载时自动测试后端连接
+        window.addEventListener('load', function() {
+            testBackendConnection();
+        });
+    </script>
+</body>
+</html>

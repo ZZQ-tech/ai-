@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页数据实时更新与一致性测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background-color: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background-color: #45a049;
+        }
+        .btn-primary {
+            background-color: #2196F3;
+        }
+        .btn-primary:hover {
+            background-color: #1976D2;
+        }
+        .btn-danger {
+            background-color: #f44336;
+        }
+        .btn-danger:hover {
+            background-color: #da190b;
+        }
+        .btn-warning {
+            background-color: #ff9800;
+        }
+        .btn-warning:hover {
+            background-color: #f57c00;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #e8f4f8;
+            border-left: 4px solid #2196F3;
+        }
+        .error {
+            background-color: #ffebee;
+            border-left: 4px solid #f44336;
+        }
+        .success {
+            background-color: #e8f5e9;
+            border-left: 4px solid #4CAF50;
+        }
+        .warning {
+            background-color: #fff8e1;
+            border-left: 4px solid #ff9800;
+        }
+        .data-display {
+            margin: 10px 0;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+        }
+        .test-steps {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+        .test-steps ol {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>首页数据实时更新与一致性测试</h1>
+    
+    <div class="test-section">
+        <h2>1. 初始化测试环境</h2>
+        <button class="btn" onclick="initTestEnvironment()">创建测试用户和数据</button>
+        <button class="btn btn-primary" onclick="checkCurrentData()">查看当前数据状态</button>
+        <div id="init-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. 数据一致性测试</h2>
+        <div class="test-steps">
+            <h3>测试步骤：</h3>
+            <ol>
+                <li>确保已初始化测试数据</li>
+                <li>点击"检查数据一致性"按钮</li>
+                <li>观察计算出的总热量和宏量营养素是否与餐食数据一致</li>
+            </ol>
+        </div>
+        <button class="btn" onclick="checkDataConsistency()">检查数据一致性</button>
+        <div id="consistency-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. 实时更新测试</h2>
+        <div class="test-steps">
+            <h3>测试步骤：</h3>
+            <ol>
+                <li>点击"添加测试餐食"按钮</li>
+                <li>点击"检查数据一致性"按钮，确认数据已更新</li>
+                <li>重复步骤1-2多次，验证实时更新功能</li>
+            </ol>
+        </div>
+        <button class="btn btn-warning" onclick="addTestMeal()">添加测试餐食</button>
+        <button class="btn btn-danger" onclick="removeTestMeal()">移除最后一餐</button>
+        <div id="update-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. 页面导航测试</h2>
+        <div class="test-steps">
+            <h3>测试步骤：</h3>
+            <ol>
+                <li>点击"打开主应用"按钮</li>
+                <li>使用测试账号登录：test@example.com / password123</li>
+                <li>检查首页显示的餐食数据</li>
+                <li>导航到历史记录页面</li>
+                <li>回到首页，检查数据是否保持一致</li>
+                <li>添加/删除餐食，验证首页数据实时更新</li>
+            </ol>
+        </div>
+        <button class="btn btn-primary" onclick="openMainApp()">打开主应用</button>
+        <div id="navigation-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>5. 定期刷新模拟测试</h2>
+        <div class="test-steps">
+            <h3>测试步骤：</h3>
+            <ol>
+                <li>点击"模拟定期刷新"按钮</li>
+                <li>观察数据是否被重新计算和更新</li>
+            </ol>
+        </div>
+        <button class="btn btn-warning" onclick="simulateDataRefresh()">模拟定期刷新</button>
+        <div id="refresh-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>6. 数据重置与清理</h2>
+        <button class="btn btn-danger" onclick="clearAllData()">清除所有测试数据</button>
+        <div id="clear-result"></div>
+    </div>
+
+    <script>
+        // 创建测试用户和数据
+        function initTestEnvironment() {
+            const resultDiv = document.getElementById('init-result');
+            
+            try {
+                // 创建测试用户
+                const testUser = {
+                    id: 999,
+                    name: '首页测试用户',
+                    email: 'test@example.com',
+                    password: 'password123',
+                    dailyCalorieTarget: 2000,
+                    dailyCarbsTarget: 250,
+                    dailyProteinTarget: 100,
+                    dailyFatTarget: 67
+                };
+                
+                // 创建初始餐食数据
+                const initialMeals = {
+                    breakfast: [
+                        { id: 1, name: '牛奶', quantity: 1, calories: 120, macros: { carbs: 12, protein: 8, fat: 5 }, timestamp: new Date().toISOString() },
+                        { id: 2, name: '面包', quantity: 2, calories: 240, macros: { carbs: 40, protein: 8, fat: 4 }, timestamp: new Date().toISOString() }
+                    ],
+                    lunch: [
+                        { id: 3, name: '米饭', quantity: 1, calories: 200, macros: { carbs: 44, protein: 4, fat: 0 }, timestamp: new Date().toISOString() },
+                        { id: 4, name: '鸡肉', quantity: 1, calories: 165, macros: { carbs: 0, protein: 31, fat: 3.6 }, timestamp: new Date().toISOString() },
+                        { id: 5, name: '蔬菜', quantity: 1, calories: 50, macros: { carbs: 10, protein: 2, fat: 0 }, timestamp: new Date().toISOString() }
+                    ],
+                    dinner: [],
+                    snack: [
+                        { id: 6, name: '水果', quantity: 1, calories: 80, macros: { carbs: 20, protein: 1, fat: 0 }, timestamp: new Date().toISOString() }
+                    ]
+                };
+                
+                // 计算总热量和宏量营养素
+                let totalCalories = 0;
+                let totalMacros = { carbs: 0, protein: 0, fat: 0 };
+                
+                Object.values(initialMeals).forEach(mealType => {
+                    mealType.forEach(food => {
+                        totalCalories += food.calories;
+                        totalMacros.carbs += food.macros.carbs;
+                        totalMacros.protein += food.macros.protein;
+                        totalMacros.fat += food.macros.fat;
+                    });
+                });
+                
+                // 创建完整的营养数据
+                const nutritionData = {
+                    date: new Date().toISOString().split('T')[0],
+                    currentCalories: totalCalories,
+                    macros: totalMacros,
+                    meals: initialMeals
+                };
+                
+                // 保存到localStorage
+                localStorage.setItem('testUser', JSON.stringify(testUser));
+                localStorage.setItem('userNutrition_999', JSON.stringify(nutritionData));
+                localStorage.setItem('currentUser', JSON.stringify(testUser)); // 模拟已登录状态
+                
+                resultDiv.innerHTML = `
+                    <div class="result success">
+                        <strong>测试环境初始化成功！</strong><br>
+                        <div class="data-display">
+                            <strong>用户信息:</strong><br>
+                            用户名: ${testUser.name}<br>
+                            邮箱: ${testUser.email}<br>
+                            目标热量: ${testUser.dailyCalorieTarget} 卡路里
+                        </div>
+                        <div class="data-display">
+                            <strong>初始餐食数据:</strong><br>
+                            早餐: ${initialMeals.breakfast.length} 份<br>
+                            午餐: ${initialMeals.lunch.length} 份<br>
+                            晚餐: ${initialMeals.dinner.length} 份<br>
+                            零食: ${initialMeals.snack.length} 份<br>
+                            总计: ${Object.values(initialMeals).reduce((sum, meal) => sum + meal.length, 0)} 份
+                        </div>
+                        <div class="data-display">
+                            <strong>总营养数据:</strong><br>
+                            总热量: ${totalCalories} 卡路里<br>
+                            碳水化合物: ${totalMacros.carbs}g<br>
+                            蛋白质: ${totalMacros.protein}g<br>
+                            脂肪: ${totalMacros.fat}g
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">初始化测试环境失败: ${error.message}</div>`;
+            }
+        }
+        
+        // 查看当前数据状态
+        function checkCurrentData() {
+            const resultDiv = document.getElementById('init-result');
+            
+            try {
+                const testUser = localStorage.getItem('testUser');
+                const nutritionData = localStorage.getItem('userNutrition_999');
+                const currentUser = localStorage.getItem('currentUser');
+                
+                let html = '<div class="result">';
+                html += '<strong>当前数据状态:</strong><br>';
+                
+                if (testUser) {
+                    const user = JSON.parse(testUser);
+                    html += `<br><strong>测试用户:</strong> ${user.name} (${user.email})`;
+                } else {
+                    html += '<br><strong class="error">未找到测试用户数据</strong>';
+                }
+                
+                if (currentUser) {
+                    const user = JSON.parse(currentUser);
+                    html += `<br><strong>当前登录用户:</strong> ${user.name} (${user.email})`;
+                } else {
+                    html += '<br><strong class="warning">未找到当前登录用户</strong>';
+                }
+                
+                if (nutritionData) {
+                    const data = JSON.parse(nutritionData);
+                    const totalMeals = Object.values(data.meals).reduce((sum, meal) => sum + meal.length, 0);
+                    
+                    html += `<br><br><strong>营养数据:</strong>`;
+                    html += `<br>总热量: ${data.currentCalories} 卡路里`;
+                    html += `<br>碳水化合物: ${data.macros.carbs}g`;
+                    html += `<br>蛋白质: ${data.macros.protein}g`;
+                    html += `<br>脂肪: ${data.macros.fat}g`;
+                    html += `<br>总餐食数: ${totalMeals} 份`;
+                    
+                    // 显示各餐食数量
+                    Object.entries(data.meals).forEach(([mealType, meals]) => {
+                        html += `<br>${mealType}: ${meals.length} 份`;
+                    });
+                } else {
+                    html += '<br><strong class="error">未找到营养数据</strong>';
+                }
+                
+                html += '</div>';
+                resultDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">查看数据状态失败: ${error.message}</div>`;
+            }
+        }
+        
+        // 检查数据一致性
+        function checkDataConsistency() {
+            const resultDiv = document.getElementById('consistency-result');
+            
+            try {
+                const nutritionData = localStorage.getItem('userNutrition_999');
+                
+                if (!nutritionData) {
+                    resultDiv.innerHTML = '<div class="result error">未找到营养数据，请先初始化测试环境</div>';
+                    return;
+                }
+                
+                const data = JSON.parse(nutritionData);
+                
+                // 重新计算总热量和宏量营养素
+                let calculatedCalories = 0;
+                let calculatedMacros = { carbs: 0, protein: 0, fat: 0 };
+                
+                Object.values(data.meals).forEach(mealType => {
+                    mealType.forEach(food => {
+                        calculatedCalories += food.calories || 0;
+                        if (food.macros) {
+                            calculatedMacros.carbs += food.macros.carbs || 0;
+                            calculatedMacros.protein += food.macros.protein || 0;
+                            calculatedMacros.fat += food.macros.fat || 0;
+                        }
+                    });
+                });
+                
+                // 检查一致性
+                const isCaloriesConsistent = data.currentCalories === calculatedCalories;
+                const isCarbsConsistent = data.macros.carbs === calculatedMacros.carbs;
+                const isProteinConsistent = data.macros.protein === calculatedMacros.protein;
+                const isFatConsistent = data.macros.fat === calculatedMacros.fat;
+                
+                const isAllConsistent = isCaloriesConsistent && isCarbsConsistent && isProteinConsistent && isFatConsistent;
+                
+                let html = `<div class="result ${isAllConsistent ? 'success' : 'error'}">`;
+                html += '<strong>数据一致性检查结果:</strong><br><br>';
+                html += '<div style="display: flex; justify-content: space-around;">';
+                
+                // 显示存储的数据
+                html += '<div style="width: 45%;">';
+                html += '<strong>存储的数据:</strong><br>';
+                html += `总热量: <strong>${data.currentCalories}</strong> 卡路里<br>`;
+                html += `碳水化合物: <strong>${data.macros.carbs}</strong>g<br>`;
+                html += `蛋白质: <strong>${data.macros.protein}</strong>g<br>`;
+                html += `脂肪: <strong>${data.macros.fat}</strong>g`;
+                html += '</div>';
+                
+                // 显示计算的数据
+                html += '<div style="width: 45%;">';
+                html += '<strong>根据餐食重新计算的数据:</strong><br>';
+                html += `总热量: <strong>${calculatedCalories}</strong> 卡路里<br>`;
+                html += `碳水化合物: <strong>${calculatedMacros.carbs}</strong>g<br>`;
+                html += `蛋白质: <strong>${calculatedMacros.protein}</strong>g<br>`;
+                html += `脂肪: <strong>${calculatedMacros.fat}</strong>g`;
+                html += '</div>';
+                
+                html += '</div><br><br>';
+                
+                // 显示一致性状态
+                html += '<div style="text-align: center;">';
+                if (isAllConsistent) {
+                    html += '<strong style="color: #4CAF50;">✅ 数据一致！</strong>';
+                } else {
+                    html += '<strong style="color: #f44336;">❌ 数据不一致！</strong><br>';
+                    if (!isCaloriesConsistent) {
+                        html += '总热量数据不一致<br>';
+                    }
+                    if (!isCarbsConsistent) {
+                        html += '碳水化合物数据不一致<br>';
+                    }
+                    if (!isProteinConsistent) {
+                        html += '蛋白质数据不一致<br>';
+                    }
+                    if (!isFatConsistent) {
+                        html += '脂肪数据不一致<br>';
+                    }
+                }
+                html += '</div>';
+                html += '</div>';
+                
+                resultDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">检查数据一致性失败: ${error.message}</div>`;
+            }
+        }
+        
+        // 添加测试餐食
+        function addTestMeal() {
+            const resultDiv = document.getElementById('update-result');
+            
+            try {
+                const nutritionData = localStorage.getItem('userNutrition_999');
+                
+                if (!nutritionData) {
+                    resultDiv.innerHTML = '<div class="result error">未找到营养数据，请先初始化测试环境</div>';
+                    return;
+                }
+                
+                const data = JSON.parse(nutritionData);
+                
+                // 随机选择一个餐食类型
+                const mealTypes = ['breakfast', 'lunch', 'dinner', 'snack'];
+                const randomMealType = mealTypes[Math.floor(Math.random() * mealTypes.length)];
+                
+                // 创建随机餐食
+                const foodItems = [
+                    { name: '水果', calories: 80, macros: { carbs: 20, protein: 1, fat: 0 } },
+                    { name: '坚果', calories: 170, macros: { carbs: 6, protein: 5, fat: 15 } },
+                    { name: '酸奶', calories: 120, macros: { carbs: 11, protein: 8, fat: 5 } },
+                    { name: '饼干', calories: 50, macros: { carbs: 9, protein: 1, fat: 2 } },
+                    { name: '鸡蛋', calories: 78, macros: { carbs: 0.6, protein: 6.3, fat: 5.3 } }
+                ];
+                
+                const randomFood = foodItems[Math.floor(Math.random() * foodItems.length)];
+                const randomQuantity = Math.floor(Math.random() * 3) + 1;
+                
+                const newMeal = {
+                    id: Date.now(),
+                    name: randomFood.name,
+                    quantity: randomQuantity,
+                    calories: randomFood.calories * randomQuantity,
+                    macros: {
+                        carbs: randomFood.macros.carbs * randomQuantity,
+                        protein: randomFood.macros.protein * randomQuantity,
+                        fat: randomFood.macros.fat * randomQuantity
+                    },
+                    timestamp: new Date().toISOString()
+                };
+                
+                // 添加到餐食列表
+                data.meals[randomMealType].push(newMeal);
+                
+                // 重新计算总热量和宏量营养素
+                let totalCalories = 0;
+                let totalMacros = { carbs: 0, protein: 0, fat: 0 };
+                
+                Object.values(data.meals).forEach(mealType => {
+                    mealType.forEach(food => {
+                        totalCalories += food.calories;
+                        totalMacros.carbs += food.macros.carbs;
+                        totalMacros.protein += food.macros.protein;
+                        totalMacros.fat += food.macros.fat;
+                    });
+                });
+                
+                // 更新数据
+                data.currentCalories = totalCalories;
+                data.macros = totalMacros;
+                
+                // 保存到localStorage
+                localStorage.setItem('userNutrition_999', JSON.stringify(data));
+                
+                resultDiv.innerHTML = `
+                    <div class="result success">
+                        <strong>✅ 已添加测试餐食！</strong><br>
+                        <div class="data-display">
+                            餐食类型: <strong>${randomMealType}</strong><br>
+                            食物名称: <strong>${newMeal.name}</strong><br>
+                            数量: <strong>${newMeal.quantity}</strong> 份<br>
+                            热量: <strong>${newMeal.calories}</strong> 卡路里<br>
+                            碳水化合物: <strong>${newMeal.macros.carbs}</strong>g<br>
+                            蛋白质: <strong>${newMeal.macros.protein}</strong>g<br>
+                            脂肪: <strong>${newMeal.macros.fat}</strong>g<br>
+                            <br>
+                            <strong>更新后的总数据:</strong><br>
+                            总热量: <strong>${totalCalories}</strong> 卡路里<br>
+                            总餐食数: <strong>${Object.values(data.meals).reduce((sum, meal) => sum + meal.length, 0)}</strong> 份
+                        </div>
+                    </div>
+                `;
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">添加测试餐食失败: ${error.message}</div>`;
+            }
+        }
+        
+        // 移除最后一餐
+        function removeTestMeal() {
+            const resultDiv = document.getElementById('update-result');
+            
+            try {
+                const nutritionData = localStorage.getItem('userNutrition_999');
+                
+                if (!nutritionData) {
+                    resultDiv.innerHTML = '<div class="result error">未找到营养数据，请先初始化测试环境</div>';
+                    return;
+                }
+                
+                const data = JSON.parse(nutritionData);
+                
+                // 找到最后添加的餐食
+                let lastMeal = null;
+                let lastMealType = null;
+                let lastIndex = -1;
+                
+                for (const mealType in data.meals) {
+                    if (data.meals[mealType].length > 0) {
+                        const meal = data.meals[mealType][data.meals[mealType].length - 1];
+                        if (!lastMeal || new Date(meal.timestamp) > new Date(lastMeal.timestamp)) {
+                            lastMeal = meal;
+                            lastMealType = mealType;
+                            lastIndex = data.meals[mealType].length - 1;
+                        }
+                    }
+                }
+                
+                if (lastMeal) {
+                    // 移除餐食
+                    data.meals[lastMealType].splice(lastIndex, 1);
+                    
+                    // 重新计算总热量和宏量营养素
+                    let totalCalories = 0;
+                    let totalMacros = { carbs: 0, protein: 0, fat: 0 };
+                    
+                    Object.values(data.meals).forEach(mealType => {
+                        mealType.forEach(food => {
+                            totalCalories += food.calories;
+                            totalMacros.carbs += food.macros.carbs;
+                            totalMacros.protein += food.macros.protein;
+                            totalMacros.fat += food.macros.fat;
+                        });
+                    });
+                    
+                    // 更新数据
+                    data.currentCalories = totalCalories;
+                    data.macros = totalMacros;
+                    
+                    // 保存到localStorage
+                    localStorage.setItem('userNutrition_999', JSON.stringify(data));
+                    
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>✅ 已移除最后一餐！</strong><br>
+                            <div class="data-display">
+                                餐食类型: <strong>${lastMealType}</strong><br>
+                                食物名称: <strong>${lastMeal.name}</strong><br>
+                                数量: <strong>${lastMeal.quantity}</strong> 份<br>
+                                热量: <strong>${lastMeal.calories}</strong> 卡路里<br>
+                                <br>
+                                <strong>更新后的总数据:</strong><br>
+                                总热量: <strong>${totalCalories}</strong> 卡路里<br>
+                                总餐食数: <strong>${Object.values(data.meals).reduce((sum, meal) => sum + meal.length, 0)}</strong> 份
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = '<div class="result warning">没有餐食可以移除</div>';
+                }
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">移除餐食失败: ${error.message}</div>`;
+            }
+        }
+        
+        // 模拟定期数据刷新
+        function simulateDataRefresh() {
+            const resultDiv = document.getElementById('refresh-result');
+            
+            try {
+                const nutritionData = localStorage.getItem('userNutrition_999');
+                
+                if (!nutritionData) {
+                    resultDiv.innerHTML = '<div class="result error">未找到营养数据，请先初始化测试环境</div>';
+                    return;
+                }
+                
+                const data = JSON.parse(nutritionData);
+                
+                // 模拟API返回的数据（这里直接使用当前数据，但实际情况下可能有变化）
+                const apiData = { ...data };
+                
+                // 随机添加或修改一个餐食来模拟数据变化
+                if (Math.random() > 0.5) {
+                    // 添加一个小餐食
+                    const randomMealType = ['breakfast', 'lunch', 'dinner', 'snack'][Math.floor(Math.random() * 4)];
+                    const newMeal = {
+                        id: Date.now() + 1,
+                        name: 'API测试餐食',
+                        quantity: 1,
+                        calories: 50,
+                        macros: { carbs: 10, protein: 2, fat: 1 },
+                        timestamp: new Date().toISOString()
+                    };
+                    apiData.meals[randomMealType].push(newMeal);
+                }
+                
+                // 重新计算总热量和宏量营养素（模拟首页的处理方式）
+                apiData.currentCalories = 0;
+                apiData.macros = { carbs: 0, protein: 0, fat: 0 };
+                
+                Object.values(apiData.meals).forEach(mealType => {
+                    mealType.forEach(food => {
+                        apiData.currentCalories += food.calories || 0;
+                        if (food.macros) {
+                            apiData.macros.carbs += food.macros.carbs || 0;
+                            apiData.macros.protein += food.macros.protein || 0;
+                            apiData.macros.fat += food.macros.fat || 0;
+                        }
+                    });
+                });
+                
+                // 保存更新后的数据
+                localStorage.setItem('userNutrition_999', JSON.stringify(apiData));
+                
+                resultDiv.innerHTML = `
+                    <div class="result success">
+                        <strong>✅ 定期数据刷新模拟完成！</strong><br>
+                        <div class="data-display">
+                            刷新时间: ${new Date().toLocaleString()}<br>
+                            总热量: <strong>${apiData.currentCalories}</strong> 卡路里<br>
+                            总餐食数: <strong>${Object.values(apiData.meals).reduce((sum, meal) => sum + meal.length, 0)}</strong> 份<br>
+                            <br>
+                            <strong>刷新后的数据已重新计算并保存，确保与餐食数据一致。</strong>
+                        </div>
+                    </div>
+                `;
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">模拟数据刷新失败: ${error.message}</div>`;
+            }
+        }
+        
+        // 打开主应用
+        function openMainApp() {
+            const resultDiv = document.getElementById('navigation-result');
+            resultDiv.innerHTML = '<div class="result success">正在打开主应用...</div>';
+            window.open('index.html', '_blank');
+        }
+        
+        // 清除所有测试数据
+        function clearAllData() {
+            const resultDiv = document.getElementById('clear-result');
+            
+            try {
+                localStorage.removeItem('testUser');
+                localStorage.removeItem('userNutrition_999');
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('userData');
+                
+                // 清除所有可能的测试数据
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key.startsWith('userNutrition_') || key.startsWith('test_')) {
+                        localStorage.removeItem(key);
+                        i--; // 因为删除后索引会变化
+                    }
+                }
+                
+                resultDiv.innerHTML = '<div class="result success">✅ 所有测试数据已清除</div>';
+                
+                // 清空其他结果显示
+                document.getElementById('init-result').innerHTML = '';
+                document.getElementById('consistency-result').innerHTML = '';
+                document.getElementById('update-result').innerHTML = '';
+                document.getElementById('navigation-result').innerHTML = '';
+                document.getElementById('refresh-result').innerHTML = '';
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">清除测试数据失败: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

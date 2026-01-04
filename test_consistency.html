@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据一致性测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            margin: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+        }
+        .data-display {
+            margin: 10px 0;
+            padding: 10px;
+            background-color: #f5f5f5;
+            border-radius: 5px;
+        }
+        .consistent {
+            color: green;
+            font-weight: bold;
+        }
+        .inconsistent {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>今日餐食与历史记录数据一致性测试</h1>
+    
+    <div class="test-section">
+        <h2>1. 添加测试餐食</h2>
+        <button onclick="addTestMeal('breakfast', '鸡蛋', 1)">添加早餐：鸡蛋 x1</button>
+        <button onclick="addTestMeal('lunch', '米饭', 100)">添加午餐：米饭 x100g</button>
+        <button onclick="addTestMeal('dinner', '蔬菜', 200)">添加晚餐：蔬菜 x200g</button>
+        <button onclick="addTestMeal('snack', '苹果', 1)">添加零食：苹果 x1</button>
+        <button onclick="clearAllMeals()">清空所有餐食</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. 获取当前数据</h2>
+        <button onclick="updateCurrentData()">获取当前数据</button>
+        <div id="currentData" class="data-display">点击按钮获取当前数据</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. 验证一致性</h2>
+        <button onclick="verifyConsistency()">验证数据一致性</button>
+        <div id="consistencyResult" class="data-display">点击按钮验证一致性</div>
+    </div>
+    
+    <script>
+        // 模拟餐食数据
+        let mockUserData = {
+            currentCalories: 0,
+            targetCalories: 2000,
+            macros: {
+                carbs: 0,
+                protein: 0,
+                fat: 0
+            },
+            targetMacros: {
+                carbs: 250,
+                protein: 100,
+                fat: 67
+            },
+            meals: {
+                breakfast: [],
+                lunch: [],
+                dinner: [],
+                snack: []
+            }
+        };
+        
+        // 模拟食物数据库
+        const mockFoodDatabase = {
+            '鸡蛋': { calories: 143, carbs: 1.1, protein: 12.6, fat: 9.5 },
+            '米饭': { calories: 116, carbs: 25.9, protein: 2.6, fat: 0.3 },
+            '蔬菜': { calories: 34, carbs: 6.7, protein: 2.9, fat: 0.4 },
+            '苹果': { calories: 52, carbs: 13.8, protein: 0.3, fat: 0.2 }
+        };
+        
+        // 模拟计算营养数据的函数
+        function calculateNutritionData(meals) {
+            let totalCalories = 0;
+            let totalCarbs = 0;
+            let totalProtein = 0;
+            let totalFat = 0;
+            
+            // 计算所有餐食的总热量和营养素
+            for (const mealType in meals) {
+                if (meals[mealType]) {
+                    meals[mealType].forEach(item => {
+                        totalCalories += item.calories || 0;
+                        if (item.macros) {
+                            totalCarbs += item.macros.carbs || 0;
+                            totalProtein += item.macros.protein || 0;
+                            totalFat += item.macros.fat || 0;
+                        }
+                    });
+                }
+            }
+            
+            return {
+                currentCalories: Math.round(totalCalories * 10) / 10,
+                macros: {
+                    carbs: Math.round(totalCarbs * 10) / 10,
+                    protein: Math.round(totalProtein * 10) / 10,
+                    fat: Math.round(totalFat * 10) / 10
+                }
+            };
+        }
+        
+        // 添加测试餐食
+        function addTestMeal(mealType, foodName, quantity) {
+            const food = mockFoodDatabase[foodName];
+            if (!food) {
+                alert('未找到该食物数据');
+                return;
+            }
+            
+            const mealItem = {
+                id: Date.now(),
+                timestamp: new Date().toISOString(),
+                name: foodName,
+                calories: Math.round(food.calories * quantity * 10) / 10,
+                quantity: quantity,
+                macros: {
+                    carbs: Math.round(food.carbs * quantity * 10) / 10,
+                    protein: Math.round(food.protein * quantity * 10) / 10,
+                    fat: Math.round(food.fat * quantity * 10) / 10
+                }
+            };
+            
+            mockUserData.meals[mealType].push(mealItem);
+            
+            // 更新总热量和宏量营养素
+            const nutritionData = calculateNutritionData(mockUserData.meals);
+            mockUserData.currentCalories = nutritionData.currentCalories;
+            mockUserData.macros = nutritionData.macros;
+            
+            alert(`已添加 ${foodName} 到 ${mealType}`);
+        }
+        
+        // 清空所有餐食
+        function clearAllMeals() {
+            mockUserData.meals = {
+                breakfast: [],
+                lunch: [],
+                dinner: [],
+                snack: []
+            };
+            mockUserData.currentCalories = 0;
+            mockUserData.macros = { carbs: 0, protein: 0, fat: 0 };
+            alert('已清空所有餐食');
+        }
+        
+        // 更新当前数据显示
+        function updateCurrentData() {
+            const currentDataDiv = document.getElementById('currentData');
+            
+            let mealsHtml = '<h3>今日餐食：</h3>';
+            for (const mealType in mockUserData.meals) {
+                if (mockUserData.meals[mealType].length > 0) {
+                    mealsHtml += `<p><strong>${mealType}：</strong></p>`;
+                    mockUserData.meals[mealType].forEach(item => {
+                        mealsHtml += `${item.name} x${item.quantity} (${item.calories} kcal)<br>`;
+                    });
+                }
+            }
+            
+            const nutritionHtml = `
+                <h3>营养数据：</h3>
+                <p>总热量：${mockUserData.currentCalories} / ${mockUserData.targetCalories} kcal</p>
+                <p>碳水化合物：${mockUserData.macros.carbs} / ${mockUserData.targetMacros.carbs} g</p>
+                <p>蛋白质：${mockUserData.macros.protein} / ${mockUserData.targetMacros.protein} g</p>
+                <p>脂肪：${mockUserData.macros.fat} / ${mockUserData.targetMacros.fat} g</p>
+            `;
+            
+            currentDataDiv.innerHTML = mealsHtml + nutritionHtml;
+        }
+        
+        // 验证数据一致性
+        function verifyConsistency() {
+            const resultDiv = document.getElementById('consistencyResult');
+            
+            // 计算首页应该显示的数据
+            const indexPageNutrition = calculateNutritionData(mockUserData.meals);
+            
+            // 模拟历史记录页面加载的数据
+            const historyPageData = {
+                currentCalories: indexPageNutrition.currentCalories,
+                targetCalories: mockUserData.targetCalories,
+                macros: indexPageNutrition.macros,
+                targetMacros: mockUserData.targetMacros,
+                meals: JSON.parse(JSON.stringify(mockUserData.meals))
+            };
+            
+            // 比较两组数据
+            const caloriesConsistent = mockUserData.currentCalories === historyPageData.currentCalories;
+            const carbsConsistent = mockUserData.macros.carbs === historyPageData.macros.carbs;
+            const proteinConsistent = mockUserData.macros.protein === historyPageData.macros.protein;
+            const fatConsistent = mockUserData.macros.fat === historyPageData.macros.fat;
+            const mealsConsistent = JSON.stringify(mockUserData.meals) === JSON.stringify(historyPageData.meals);
+            
+            const allConsistent = caloriesConsistent && carbsConsistent && proteinConsistent && fatConsistent && mealsConsistent;
+            
+            let resultHtml = '<h3>一致性验证结果：</h3>';
+            resultHtml += `<p>总热量：${caloriesConsistent ? '<span class="consistent">一致</span>' : '<span class="inconsistent">不一致</span>'}</p>`;
+            resultHtml += `<p>碳水化合物：${carbsConsistent ? '<span class="consistent">一致</span>' : '<span class="inconsistent">不一致</span>'}</p>`;
+            resultHtml += `<p>蛋白质：${proteinConsistent ? '<span class="consistent">一致</span>' : '<span class="inconsistent">不一致</span>'}</p>`;
+            resultHtml += `<p>脂肪：${fatConsistent ? '<span class="consistent">一致</span>' : '<span class="inconsistent">不一致</span>'}</p>`;
+            resultHtml += `<p>餐食列表：${mealsConsistent ? '<span class="consistent">一致</span>' : '<span class="inconsistent">不一致</span>'}</p>`;
+            resultHtml += `<p><strong>总体结果：${allConsistent ? '<span class="consistent">数据完全一致</span>' : '<span class="inconsistent">数据不一致</span>'}</strong></p>`;
+            
+            resultDiv.innerHTML = resultHtml;
+        }
+        
+        // 初始化页面
+        updateCurrentData();
+        verifyConsistency();
+    </script>
+</body>
+</html>

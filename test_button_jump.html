@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>测试添加餐食按钮跳转功能</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <style>
+    .result {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 5px;
+      font-family: monospace;
+    }
+    .success {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .error {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    .info {
+      background-color: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 p-4">
+  <div class="container mx-auto bg-white p-6 rounded-lg shadow">
+    <h1 class="text-2xl font-bold mb-4">添加餐食按钮跳转功能测试</h1>
+    
+    <div class="mb-4">
+      <p class="mb-2"><strong>测试步骤：</strong></p>
+      <ol class="list-decimal list-inside space-y-1">
+        <li>点击下方按钮打开主应用</li>
+        <li>在主应用中点击"添加餐食"按钮</li>
+        <li>检查是否成功跳转到搜索页面</li>
+      </ol>
+    </div>
+    
+    <div class="mb-4">
+      <button id="open-app-btn" class="bg-primary hover:bg-primary-dark text-white font-medium py-2 px-4 rounded-lg">
+        <i class="fa fa-external-link mr-2"></i>打开主应用
+      </button>
+    </div>
+    
+    <div class="mb-4">
+      <button id="test-search-page-btn" class="bg-secondary hover:bg-secondary-dark text-white font-medium py-2 px-4 rounded-lg">
+        <i class="fa fa-search mr-2"></i>测试搜索页面是否存在
+      </button>
+    </div>
+    
+    <div id="test-results" class="result info">
+      点击按钮开始测试...
+    </div>
+  </div>
+
+  <script>
+    const testResults = document.getElementById('test-results');
+    const openAppBtn = document.getElementById('open-app-btn');
+    const testSearchPageBtn = document.getElementById('test-search-page-btn');
+    
+    // 打开主应用
+    openAppBtn.addEventListener('click', () => {
+      window.open('http://localhost:8080', '_blank');
+      testResults.innerHTML = '<span class="success">✅ 已打开主应用，请手动测试添加餐食按钮的跳转功能</span>';
+    });
+    
+    // 测试搜索页面是否存在
+    testSearchPageBtn.addEventListener('click', async () => {
+      testResults.innerHTML = '<span class="info">🔍 正在测试搜索页面是否存在...</span>';
+      
+      try {
+        const response = await fetch('http://localhost:8080', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'text/html'
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const html = await response.text();
+        
+        // 检查search-page是否存在
+        if (html.includes('<div id="search-page" class="page hidden">')) {
+          testResults.innerHTML = '<span class="success">✅ 测试通过：搜索页面(search-page)已成功创建！</span>';
+        } else {
+          testResults.innerHTML = '<span class="error">❌ 测试失败：搜索页面(search-page)不存在！</span>';
+        }
+        
+        // 检查food-search-input是否存在
+        if (html.includes('<input type="text" id="food-search-input"')) {
+          testResults.innerHTML += '<br><span class="success">✅ 搜索输入框(food-search-input)已成功创建！</span>';
+        } else {
+          testResults.innerHTML += '<br><span class="error">❌ 搜索输入框(food-search-input)不存在！</span>';
+        }
+        
+        // 检查navigateToPage中是否包含search-page处理
+        if (html.includes('case \'search-page\':')) {
+          testResults.innerHTML += '<br><span class="success">✅ navigateToPage函数已添加search-page处理！</span>';
+        } else {
+          testResults.innerHTML += '<br><span class="error">❌ navigateToPage函数缺少search-page处理！</span>';
+        }
+        
+      } catch (error) {
+        testResults.innerHTML = `<span class="error">❌ 测试失败：${error.message}</span>`;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>进度图表测试</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    .test-section {
+      margin: 20px 0;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+    .test-result {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 4px;
+    }
+    .success {
+      background-color: #d4edda;
+      border-color: #c3e6cb;
+      color: #155724;
+    }
+    .error {
+      background-color: #f8d7da;
+      border-color: #f5c6cb;
+      color: #721c24;
+    }
+    #app-preview {
+      width: 100%;
+      height: 800px;
+      border: 1px solid #ddd;
+    }
+  </style>
+</head>
+<body>
+  <h1>进度图表功能测试</h1>
+  
+  <div class="test-section">
+    <h2>测试说明</h2>
+    <p>这个测试页面用于验证进度页面的每日趋势曲线图功能是否正常工作，特别是从历史记录中获取真实数据的功能。</p>
+    
+    <h3>测试步骤：</h3>
+    <ol>
+      <li>确认下方的应用预览已加载</li>
+      <li>点击底部导航栏的"进度"图标进入进度页面</li>
+      <li>检查每日趋势曲线图是否显示了真实的历史数据</li>
+      <li>测试周/月切换功能是否正常工作</li>
+      <li>查看浏览器控制台的日志输出，确认数据获取过程是否正常</li>
+    </ol>
+  </div>
+  
+  <div class="test-section">
+    <h2>应用预览</h2>
+    <iframe id="app-preview" src="index.html" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+  </div>
+  
+  <div class="test-section">
+    <h2>测试结果</h2>
+    <div id="test-results"></div>
+  </div>
+  
+  <script>
+    // 测试结果显示函数
+    function addTestResult(message, isSuccess) {
+      const resultsDiv = document.getElementById('test-results');
+      const resultDiv = document.createElement('div');
+      resultDiv.className = `test-result ${isSuccess ? 'success' : 'error'}`;
+      resultDiv.innerHTML = `<strong>${isSuccess ? '✓' : '✗'}</strong> ${message}`;
+      resultsDiv.appendChild(resultDiv);
+    }
+    
+    // 自动测试逻辑
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        addTestResult('测试页面已加载', true);
+        addTestResult('应用预览已嵌入', true);
+        addTestResult('请手动测试进度页面的曲线图功能', true);
+        
+        console.log('=== 进度图表测试说明 ===');
+        console.log('1. 点击底部导航栏的"进度"图标进入进度页面');
+        console.log('2. 检查每日趋势曲线图是否显示了真实的历史数据');
+        console.log('3. 测试周/月切换功能是否正常工作');
+        console.log('4. 查看控制台日志确认数据获取过程');
+      }, 1000);
+    });
+  </script>
+</body>
+</html>

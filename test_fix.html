@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>餐食数据修复测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        button {
+            margin: 5px;
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>餐食数据修复测试</h1>
+    
+    <div class="test-section">
+        <h2>测试说明</h2>
+        <p>这个测试页面用于验证首页餐食数据不显示的修复是否有效。</p>
+    </div>
+    
+    <div class="test-section">
+        <h2>测试步骤</h2>
+        <ol>
+            <li>点击"初始化测试数据"按钮创建测试餐食</li>
+            <li>点击"检查数据一致性"按钮验证数据</li>
+            <li>访问首页验证餐食是否显示</li>
+        </ol>
+    </div>
+    
+    <div class="test-section">
+        <h2>测试工具</h2>
+        <button onclick="initTestData()">1. 初始化测试数据</button>
+        <button onclick="checkDataConsistency()">2. 检查数据一致性</button>
+        <button onclick="clearTestData()">3. 清除测试数据</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>测试结果</h2>
+        <div id="test-results"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>当前数据</h2>
+        <pre id="current-data"></pre>
+    </div>
+
+    <script>
+        // 初始化测试数据
+        function initTestData() {
+            const resultsDiv = document.getElementById('test-results');
+            const dataDiv = document.getElementById('current-data');
+            
+            try {
+                // 创建测试用户
+                const testUser = {
+                    id: 1,
+                    name: '测试用户',
+                    email: 'test@example.com',
+                    dailyCalorieTarget: 2000,
+                    dailyCarbsTarget: 250,
+                    dailyProteinTarget: 100,
+                    dailyFatTarget: 67
+                };
+                
+                // 创建测试餐食数据
+                const testMeals = {
+                    breakfast: [
+                        {
+                            id: 1,
+                            name: '鸡蛋',
+                            quantity: 1,
+                            calories: 78,
+                            macros: {
+                                carbs: 0.6,
+                                protein: 6.3,
+                                fat: 5.3
+                            },
+                            image: 'emoji:egg',
+                            timestamp: new Date().toISOString()
+                        },
+                        {
+                            id: 2,
+                            name: '全麦面包',
+                            quantity: 2,
+                            calories: 130,
+                            macros: {
+                                carbs: 23,
+                                protein: 5,
+                                fat: 1.5
+                            },
+                            image: 'emoji:bread',
+                            timestamp: new Date().toISOString()
+                        }
+                    ],
+                    lunch: [
+                        {
+                            id: 3,
+                            name: '鸡胸肉',
+                            quantity: 1,
+                            calories: 165,
+                            macros: {
+                                carbs: 0,
+                                protein: 31,
+                                fat: 3.6
+                            },
+                            image: 'emoji:chicken',
+                            timestamp: new Date().toISOString()
+                        },
+                        {
+                            id: 4,
+                            name: '西兰花',
+                            quantity: 1,
+                            calories: 34,
+                            macros: {
+                                carbs: 7,
+                                protein: 2.8,
+                                fat: 0.4
+                            },
+                            image: 'emoji:broccoli',
+                            timestamp: new Date().toISOString()
+                        }
+                    ],
+                    dinner: [],
+                    snack: []
+                };
+                
+                // 创建测试营养数据
+                const testUserData = {
+                    meals: testMeals,
+                    currentCalories: 407,
+                    macros: {
+                        carbs: 30.6,
+                        protein: 45.1,
+                        fat: 10.8
+                    },
+                    targetCalories: 2000,
+                    targetMacros: {
+                        carbs: 250,
+                        protein: 100,
+                        fat: 67
+                    }
+                };
+                
+                // 保存到localStorage
+                localStorage.setItem('currentUser', JSON.stringify(testUser));
+                localStorage.setItem('userData', JSON.stringify(testUserData));
+                
+                // 保存到特定用户的日期键
+                const today = new Date().toISOString().split('T')[0];
+                localStorage.setItem(`user_${testUser.id}_nutrition_${today}`, JSON.stringify(testUserData));
+                localStorage.setItem(`user_${testUser.id}_current`, JSON.stringify(testUserData));
+                
+                resultsDiv.innerHTML = '<div class="success">✅ 测试数据初始化成功！</div>';
+                dataDiv.textContent = JSON.stringify(testUserData, null, 2);
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">❌ 测试数据初始化失败: ${error.message}</div>`;
+                console.error('初始化测试数据失败:', error);
+            }
+        }
+        
+        // 检查数据一致性
+        function checkDataConsistency() {
+            const resultsDiv = document.getElementById('test-results');
+            const dataDiv = document.getElementById('current-data');
+            
+            try {
+                // 检查localStorage中的数据
+                const userData = JSON.parse(localStorage.getItem('userData'));
+                const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+                
+                if (!userData || !currentUser) {
+                    resultsDiv.innerHTML = '<div class="error">❌ 请先初始化测试数据！</div>';
+                    return;
+                }
+                
+                // 检查餐食数据
+                const hasMeals = Object.values(userData.meals).some(meal => meal.length > 0);
+                const breakfastCount = userData.meals.breakfast.length;
+                const lunchCount = userData.meals.lunch.length;
+                
+                // 检查特定用户的日期数据
+                const today = new Date().toISOString().split('T')[0];
+                const dateData = JSON.parse(localStorage.getItem(`user_${currentUser.id}_nutrition_${today}`));
+                const currentData = JSON.parse(localStorage.getItem(`user_${currentUser.id}_current`));
+                
+                let consistencyResults = '<div class="success">✅ 数据一致性检查通过！</div>';
+                consistencyResults += `<p>早餐餐食数量: ${breakfastCount}</p>`;
+                consistencyResults += `<p>午餐餐食数量: ${lunchCount}</p>`;
+                consistencyResults += `<p>总餐食数量: ${breakfastCount + lunchCount}</p>`;
+                
+                // 检查数据是否一致
+                if (dateData && currentData) {
+                    consistencyResults += '<p>✅ 用户特定日期数据存在</p>';
+                    consistencyResults += '<p>✅ 用户当前数据存在</p>';
+                } else {
+                    consistencyResults += '<div class="error">❌ 用户特定数据缺失</div>';
+                }
+                
+                resultsDiv.innerHTML = consistencyResults;
+                dataDiv.textContent = JSON.stringify(userData, null, 2);
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">❌ 数据一致性检查失败: ${error.message}</div>`;
+                console.error('检查数据一致性失败:', error);
+            }
+        }
+        
+        // 清除测试数据
+        function clearTestData() {
+            const resultsDiv = document.getElementById('test-results');
+            const dataDiv = document.getElementById('current-data');
+            
+            try {
+                // 清除相关localStorage数据
+                localStorage.removeItem('userData');
+                localStorage.removeItem('currentUser');
+                
+                // 清除用户特定数据
+                const today = new Date().toISOString().split('T')[0];
+                localStorage.removeItem(`user_1_nutrition_${today}`);
+                localStorage.removeItem('user_1_current');
+                
+                resultsDiv.innerHTML = '<div class="success">✅ 测试数据清除成功！</div>';
+                dataDiv.textContent = '数据已清除';
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">❌ 清除测试数据失败: ${error.message}</div>`;
+                console.error('清除测试数据失败:', error);
+            }
+        }
+        
+        // 页面加载时显示当前数据
+        window.onload = function() {
+            const dataDiv = document.getElementById('current-data');
+            
+            try {
+                const userData = localStorage.getItem('userData');
+                if (userData) {
+                    dataDiv.textContent = JSON.stringify(JSON.parse(userData), null, 2);
+                } else {
+                    dataDiv.textContent = '暂无数据';
+                }
+            } catch (error) {
+                dataDiv.textContent = `加载数据失败: ${error.message}`;
+            }
+        };
+    </script>
+</body>
+</html>

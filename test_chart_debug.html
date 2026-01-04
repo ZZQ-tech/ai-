@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图表调试测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .chart-container {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin: 20px 0;
+        }
+        #calorie-chart {
+            width: 100%;
+            height: 300px;
+        }
+        .debug-info {
+            background-color: #f0f0f0;
+            padding: 10px;
+            margin: 20px 0;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <h1>图表调试测试页面</h1>
+    <p>此页面用于测试每日趋势曲线图功能，请打开浏览器控制台查看调试信息。</p>
+    
+    <div class="chart-container">
+        <h2>每日摄入趋势</h2>
+        <div style="height: 300px;">
+            <canvas id="calorie-chart"></canvas>
+        </div>
+    </div>
+    
+    <div>
+        <button onclick="initTestChart()">初始化图表</button>
+        <button onclick="clearDebugInfo()">清除调试信息</button>
+    </div>
+    
+    <div class="debug-info" id="debug-info">
+        调试信息将显示在这里...
+    </div>
+    
+    <script>
+        // 重定向console.log到页面
+        const originalLog = console.log;
+        const originalError = console.error;
+        const debugInfo = document.getElementById('debug-info');
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            const message = args.map(arg => 
+                typeof arg === 'object' ? JSON.stringify(arg, null, 2) : arg
+            ).join(' ');
+            debugInfo.innerHTML += `[LOG] ${new Date().toLocaleTimeString()}: ${message}<br>`;
+            debugInfo.scrollTop = debugInfo.scrollHeight;
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            const message = args.map(arg => 
+                typeof arg === 'object' ? JSON.stringify(arg, null, 2) : arg
+            ).join(' ');
+            debugInfo.innerHTML += `[ERROR] ${new Date().toLocaleTimeString()}: ${message}<br>`;
+            debugInfo.scrollTop = debugInfo.scrollHeight;
+        };
+        
+        function clearDebugInfo() {
+            debugInfo.innerHTML = '调试信息将显示在这里...';
+        }
+        
+        // 更新后的ChartHelper类实现（匹配用户提供的图片样式）
+        class ChartHelper {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.data = null;
+                this.options = null;
+                this.isHovering = false;
+                this.hoverIndex = -1;
+                this.chartType = null;
+                this.maxY = 0;
+            }
+            
+            drawLineChart(data, options = {}) {
+                this.chartType = 'line';
+                this.data = data;
+                this.options = {
+                    padding: { top: 20, right: 20, bottom: 30, left: 60 }, // 增加左侧内边距以容纳Y轴标签
+                    colors: ['#3b82f6', '#16a34a'],
+                    ...options
+                };
+                
+                // 计算最大值
+                this.maxY = Math.max(...data.datasets.flatMap(dataset => dataset.data));
+                this.maxY = Math.ceil(this.maxY * 1.1); // 添加10%的空间
+                
+                this.draw();
+            }
+            
+            draw() {
+                // 清空画布
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.drawLineChartContent();
+            }
+            
+            drawLineChartContent() {
+                const { padding, labels, datasets } = this.data;
+                const { width, height } = this.canvas;
+                
+                console.log('Canvas尺寸:', { width, height });
+                console.log('Chart数据:', { labels, datasets });
+                console.log('Chart padding:', padding);
+                
+                const chartWidth = width - padding.left - padding.right;
+                const chartHeight = height - padding.top - padding.bottom;
+                const pointWidth = chartWidth / (labels.length - 1);
+                
+                // 确保画布有足够的尺寸
+                if (width === 0 || height === 0) {
+                    console.error('Canvas尺寸为0，无法绘制图表');
+                    return;
+                }
+                
+                // 绘制网格线
+                this.drawGridLines(padding, chartWidth, chartHeight);
+                
+                // 绘制X轴和Y轴
+                this.drawAxes(padding, chartWidth, chartHeight);
+                
+                // 绘制Y轴刻度标签
+                this.drawYAxisLabels(padding, chartHeight);
+                
+                // 绘制数据集
+                datasets.forEach((dataset, index) => {
+                    this.drawDataset(dataset, index, padding, pointWidth, chartHeight);
+                });
+                
+                // 绘制X轴标签
+                this.drawLabels(labels, padding, pointWidth, height - 10);
+            }
+            
+            drawAxes(padding, chartWidth, chartHeight) {
+                const { width, height } = this.canvas;
+                
+                // 设置坐标轴样式
+                this.ctx.strokeStyle = '#374151';
+                this.ctx.lineWidth = 1.5;
+                this.ctx.beginPath();
+                
+                // 绘制Y轴
+                this.ctx.moveTo(padding.left, padding.top);
+                this.ctx.lineTo(padding.left, height - padding.bottom);
+                
+                // 绘制X轴
+                this.ctx.moveTo(padding.left, height - padding.bottom);
+                this.ctx.lineTo(width - padding.right, height - padding.bottom);
+                
+                this.ctx.stroke();
+            }
+            
+            drawGridLines(padding, chartWidth, chartHeight) {
+                const { width } = this.canvas;
+                const { labels } = this.data;
+                
+                // 使用更明显的网格线颜色
+                this.ctx.strokeStyle = '#e5e7eb';
+                this.ctx.lineWidth = 0.5;
+                this.ctx.setLineDash([2, 2]); // 虚线样式
+                this.ctx.beginPath();
+                
+                // 水平线（6条）
+                for (let i = 0; i <= 5; i++) {
+                    const y = padding.top + (chartHeight / 5) * i;
+                    this.ctx.moveTo(padding.left, y);
+                    this.ctx.lineTo(width - padding.right, y);
+                }
+                
+                // 垂直线（根据标签数量）
+                const pointWidth = chartWidth / (labels.length - 1);
+                for (let i = 0; i < labels.length; i++) {
+                    const x = padding.left + i * pointWidth;
+                    this.ctx.moveTo(x, padding.top);
+                    this.ctx.lineTo(x, padding.top + chartHeight);
+                }
+                
+                this.ctx.stroke();
+                this.ctx.setLineDash([]); // 恢复实线
+            }
+            
+            drawDataset(dataset, index, padding, pointWidth, chartHeight) {
+                const { colors } = this.options;
+                
+                // 使用更粗的线条
+                this.ctx.strokeStyle = '#3b82f6'; // 固定蓝色线条
+                this.ctx.lineWidth = 2.5;
+                this.ctx.lineCap = 'round';
+                this.ctx.lineJoin = 'round';
+                
+                // 绘制线条（使用直线段）
+                this.ctx.beginPath();
+                for (let i = 0; i < dataset.data.length; i++) {
+                    const x = padding.left + i * pointWidth;
+                    const y = padding.top + chartHeight - (dataset.data[i] / this.maxY * chartHeight);
+                    
+                    if (i === 0) {
+                        this.ctx.moveTo(x, y);
+                    } else {
+                        this.ctx.lineTo(x, y);
+                    }
+                }
+                this.ctx.stroke();
+                
+                // 绘制数据点（更明显）
+                this.ctx.fillStyle = '#3b82f6';
+                for (let i = 0; i < dataset.data.length; i++) {
+                    const x = padding.left + i * pointWidth;
+                    const y = padding.top + chartHeight - (dataset.data[i] / this.maxY * chartHeight);
+                    
+                    this.ctx.beginPath();
+                    this.ctx.arc(x, y, 4, 0, 2 * Math.PI);
+                    this.ctx.fill();
+                }
+            }
+            
+            drawYAxisLabels(padding, chartHeight) {
+                // 绘制Y轴标签（刻度值）
+                this.ctx.fillStyle = '#666';
+                this.ctx.font = '12px Arial';
+                this.ctx.textAlign = 'right';
+                this.ctx.textBaseline = 'middle';
+                
+                // 5个刻度
+                for (let i = 0; i <= 5; i++) {
+                    const y = padding.top + (chartHeight / 5) * i;
+                    const value = Math.round(this.maxY - (this.maxY / 5) * i);
+                    this.ctx.fillText(value, padding.left - 10, y);
+                }
+            }
+            
+            drawLabels(labels, padding, pointWidth, y) {
+                this.ctx.fillStyle = '#666';
+                this.ctx.font = '12px Arial';
+                this.ctx.textAlign = 'center';
+                
+                labels.forEach((label, index) => {
+                    const x = padding.left + index * pointWidth;
+                    this.ctx.fillText(label, x, y);
+                });
+            }
+        }
+        
+        // 生成测试数据
+        function generateTestData() {
+            return {
+                weekly: {
+                    labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    intake: [1800, 2100, 1900, 2300, 2000, 2200, 1950],
+                    target: Array(7).fill(2000)
+                },
+                monthly: {
+                    labels: ['第1周', '第2周', '第3周', '第4周'],
+                    intake: [13000, 14500, 13800, 14200],
+                    target: Array(4).fill(14000)
+                }
+            };
+        }
+        
+        // 初始化测试图表
+        async function initTestChart() {
+            console.log('开始初始化测试图表...');
+            
+            // 获取Canvas元素
+            const calorieCanvas = document.getElementById('calorie-chart');
+            
+            if (!calorieCanvas) {
+                console.error('Canvas元素不存在');
+                return;
+            }
+            
+            // 调整Canvas尺寸
+            const resizeCanvas = (canvas) => {
+                const container = canvas.parentElement;
+                const rect = container.getBoundingClientRect();
+                console.log('容器尺寸:', { width: rect.width, height: rect.height });
+                
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+                
+                console.log('Canvas设置后的尺寸:', { width: canvas.width, height: canvas.height });
+            };
+            
+            resizeCanvas(calorieCanvas);
+            
+            // 创建ChartHelper实例
+            const calorieChart = new ChartHelper(calorieCanvas);
+            
+            // 获取测试数据
+            const testData = generateTestData();
+            console.log('测试数据:', testData);
+            
+            // 绘制曲线图
+            calorieChart.drawLineChart({
+                labels: testData.weekly.labels,
+                datasets: [{
+                    label: '摄入热量',
+                    data: testData.weekly.intake
+                }, {
+                    label: '目标热量',
+                    data: testData.weekly.target
+                }],
+                padding: { top: 20, right: 20, bottom: 30, left: 40 }
+            });
+            
+            console.log('图表绘制完成');
+        }
+        
+        // 页面加载完成后自动初始化
+        window.addEventListener('load', initTestChart);
+    </script>
+</body>
+</html>

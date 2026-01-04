@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>修复验证测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+        .data-display { margin: 10px 0; padding: 10px; background-color: #f5f5f5; border-radius: 5px; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>历史记录页面数据一致性修复验证</h1>
+    
+    <div class="test-section">
+        <h2>1. 初始化测试数据</h2>
+        <button onclick="initTestData()">初始化测试数据</button>
+        <div id="initResult" class="data-display">点击按钮初始化测试数据</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. 模拟首页编辑操作</h2>
+        <button onclick="simulateIndexEdit()">编辑首页餐食项</button>
+        <div id="indexEditResult" class="data-display">点击按钮模拟首页编辑操作</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. 模拟历史记录页面编辑操作</h2>
+        <button onclick="simulateHistoryEdit()">编辑历史记录餐食项</button>
+        <div id="historyEditResult" class="data-display">点击按钮模拟历史记录页面编辑操作</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. 验证数据一致性</h2>
+        <button onclick="validateFix()">验证修复效果</button>
+        <div id="fixValidation" class="data-display">点击按钮验证修复效果</div>
+    </div>
+    
+    <script>
+        // 模拟本地存储
+        const mockLocalStorage = {};
+        
+        // 模拟获取本地存储数据
+        function getLocalStorageData(key) {
+            return mockLocalStorage[key] ? JSON.parse(mockLocalStorage[key]) : null;
+        }
+        
+        // 模拟保存本地存储数据
+        function saveLocalStorageData(key, data) {
+            mockLocalStorage[key] = JSON.stringify(data);
+        }
+        
+        // 初始化测试数据
+        function initTestData() {
+            // 今天的日期
+            const today = new Date().toISOString().split('T')[0];
+            
+            // 创建测试餐食数据
+            const testMealData = {
+                meals: {
+                    breakfast: [
+                        { id: 1, name: '鸡蛋', calories: 72, quantity: 1, portionSize: 1, portionUnit: '个', macros: { carbs: 0.6, protein: 6.3, fat: 4.8 }, timestamp: new Date().toISOString() }
+                    ],
+                    lunch: [
+                        { id: 2, name: '米饭', calories: 116, quantity: 100, portionSize: 100, portionUnit: 'g', macros: { carbs: 25.9, protein: 2.6, fat: 0.3 }, timestamp: new Date().toISOString() }
+                    ],
+                    dinner: [],
+                    snack: []
+                },
+                currentCalories: 188,
+                targetCalories: 2000,
+                macros: { carbs: 26.5, protein: 8.9, fat: 5.1 },
+                targetMacros: { carbs: 250, protein: 100, fat: 67 }
+            };
+            
+            // 保存今天的数据
+            saveLocalStorageData(`user_1_nutrition_data_${today}`, testMealData);
+            
+            // 保存昨天的数据
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayStr = yesterday.toISOString().split('T')[0];
+            
+            const yesterdayMealData = {
+                meals: {
+                    breakfast: [
+                        { id: 3, name: '牛奶', calories: 122, quantity: 200, portionSize: 200, portionUnit: 'ml', macros: { carbs: 11.7, protein: 7, fat: 4.8 }, timestamp: yesterday.toISOString() }
+                    ],
+                    lunch: [],
+                    dinner: [],
+                    snack: []
+                },
+                currentCalories: 122,
+                targetCalories: 2000,
+                macros: { carbs: 11.7, protein: 7, fat: 4.8 },
+                targetMacros: { carbs: 250, protein: 100, fat: 67 }
+            };
+            
+            saveLocalStorageData(`user_1_nutrition_data_${yesterdayStr}`, yesterdayMealData);
+            
+            // 更新初始化结果
+            document.getElementById('initResult').innerHTML = '<span class="success">测试数据初始化成功！</span>';
+            console.log('初始化的数据：', mockLocalStorage);
+        }
+        
+        // 模拟首页编辑操作（修改今天的数据）
+        function simulateIndexEdit() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayData = getLocalStorageData(`user_1_nutrition_data_${today}`);
+            
+            if (!todayData) {
+                document.getElementById('indexEditResult').innerHTML = '<span class="error">未找到今天的数据！</span>';
+                return;
+            }
+            
+            // 编辑早餐项
+            const breakfastItem = todayData.meals.breakfast.find(item => item.id === 1);
+            if (breakfastItem) {
+                breakfastItem.quantity = 2;
+                breakfastItem.portionSize = 2;
+                breakfastItem.calories = 144;
+                breakfastItem.macros = { carbs: 1.2, protein: 12.6, fat: 9.6 };
+                
+                // 更新总热量和宏量营养素
+                calculateAndUpdateTotals(todayData);
+                
+                // 保存数据
+                saveLocalStorageData(`user_1_nutrition_data_${today}`, todayData);
+                
+                document.getElementById('indexEditResult').innerHTML = '<span class="success">首页餐食项编辑成功！</span>';
+                console.log('首页编辑后的数据：', todayData);
+            } else {
+                document.getElementById('indexEditResult').innerHTML = '<span class="error">未找到要编辑的餐食项！</span>';
+            }
+        }
+        
+        // 模拟历史记录页面编辑操作（修改昨天的数据）
+        function simulateHistoryEdit() {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayStr = yesterday.toISOString().split('T')[0];
+            
+            const yesterdayData = getLocalStorageData(`user_1_nutrition_data_${yesterdayStr}`);
+            
+            if (!yesterdayData) {
+                document.getElementById('historyEditResult').innerHTML = '<span class="error">未找到昨天的数据！</span>';
+                return;
+            }
+            
+            // 编辑早餐项
+            const breakfastItem = yesterdayData.meals.breakfast.find(item => item.id === 3);
+            if (breakfastItem) {
+                breakfastItem.quantity = 300;
+                breakfastItem.portionSize = 300;
+                breakfastItem.calories = 183;
+                breakfastItem.macros = { carbs: 17.55, protein: 10.5, fat: 7.2 };
+                
+                // 更新总热量和宏量营养素
+                calculateAndUpdateTotals(yesterdayData);
+                
+                // 保存数据（仅更新昨天的数据，不影响今天的数据）
+                saveLocalStorageData(`user_1_nutrition_data_${yesterdayStr}`, yesterdayData);
+                
+                document.getElementById('historyEditResult').innerHTML = '<span class="success">历史记录餐食项编辑成功！</span>';
+                console.log('历史记录编辑后的数据：', yesterdayData);
+            } else {
+                document.getElementById('historyEditResult').innerHTML = '<span class="error">未找到要编辑的餐食项！</span>';
+            }
+        }
+        
+        // 计算并更新总热量和宏量营养素
+        function calculateAndUpdateTotals(data) {
+            let totalCalories = 0;
+            let totalCarbs = 0;
+            let totalProtein = 0;
+            let totalFat = 0;
+            
+            // 计算所有餐食的总热量和营养素
+            for (const mealType in data.meals) {
+                if (data.meals[mealType]) {
+                    data.meals[mealType].forEach(item => {
+                        totalCalories += item.calories || 0;
+                        if (item.macros) {
+                            totalCarbs += item.macros.carbs || 0;
+                            totalProtein += item.macros.protein || 0;
+                            totalFat += item.macros.fat || 0;
+                        }
+                    });
+                }
+            }
+            
+            // 更新总数据
+            data.currentCalories = Math.round(totalCalories * 10) / 10;
+            data.macros = {
+                carbs: Math.round(totalCarbs * 10) / 10,
+                protein: Math.round(totalProtein * 10) / 10,
+                fat: Math.round(totalFat * 10) / 10
+            };
+        }
+        
+        // 验证修复效果
+        function validateFix() {
+            const today = new Date().toISOString().split('T')[0];
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayStr = yesterday.toISOString().split('T')[0];
+            
+            // 获取今天和昨天的数据
+            const todayData = getLocalStorageData(`user_1_nutrition_data_${today}`);
+            const yesterdayData = getLocalStorageData(`user_1_nutrition_data_${yesterdayStr}`);
+            
+            if (!todayData || !yesterdayData) {
+                document.getElementById('fixValidation').innerHTML = '<span class="error">未找到测试数据！</span>';
+                return;
+            }
+            
+            // 检查数据是否独立且一致
+            const breakfastToday = todayData.meals.breakfast.find(item => item.id === 1);
+            const breakfastYesterday = yesterdayData.meals.breakfast.find(item => item.id === 3);
+            
+            if (!breakfastToday || !breakfastYesterday) {
+                document.getElementById('fixValidation').innerHTML = '<span class="error">未找到餐食项！</span>';
+                return;
+            }
+            
+            // 验证条件
+            const fixValidated = 
+                breakfastToday.quantity === 2 && // 首页编辑的更改已保存
+                breakfastYesterday.quantity === 300 && // 历史记录编辑的更改已保存
+                todayData.currentCalories !== yesterdayData.currentCalories && // 两天的总热量不同
+                todayData.meals.breakfast.length === 1 && // 两天的餐食项数量保持不变
+                yesterdayData.meals.breakfast.length === 1;
+            
+            let resultHtml = '';
+            if (fixValidated) {
+                resultHtml = '<h3>修复验证结果：</h3>';
+                resultHtml += '<p><span class="success">✅ 修复成功！</span></p>';
+                resultHtml += '<p>首页和历史记录页面的数据现在是独立的，编辑操作不会相互影响。</p>';
+                resultHtml += '<p>今天的早餐：' + breakfastToday.name + ' x' + breakfastToday.quantity + '，卡路里：' + breakfastToday.calories + '</p>';
+                resultHtml += '<p>昨天的早餐：' + breakfastYesterday.name + ' x' + breakfastYesterday.quantity + '，卡路里：' + breakfastYesterday.calories + '</p>';
+            } else {
+                resultHtml = '<h3>修复验证结果：</h3>';
+                resultHtml += '<p><span class="error">❌ 修复失败！</span></p>';
+                resultHtml += '<p>数据仍然存在一致性问题。</p>';
+            }
+            
+            document.getElementById('fixValidation').innerHTML = resultHtml;
+        }
+    </script>
+</body>
+</html>

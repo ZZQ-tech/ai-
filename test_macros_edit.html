@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宏量营养素编辑功能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin: 10px 0;
+            padding: 10px;
+            background-color: #f5f5f5;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <h1>宏量营养素编辑功能测试</h1>
+    
+    <div class="test-section">
+        <h2>测试说明</h2>
+        <p>这个页面用于测试宏量营养素编辑功能是否正常工作。请按照以下步骤进行测试：</p>
+        <ol>
+            <li>确保主应用（index.html）的前端服务器正在运行</li>
+            <li>点击"初始化测试数据"按钮，为测试用户创建数据</li>
+            <li>点击"打开主应用"按钮，在新标签页中打开应用</li>
+            <li>登录测试用户（邮箱：test@example.com，密码：password123）</li>
+            <li>导航到"我的"页面</li>
+            <li>点击"编辑营养目标"按钮，测试宏量营养素编辑功能</li>
+            <li>完成测试后，点击"清除测试数据"按钮清理数据</li>
+        </ol>
+    </div>
+    
+    <div class="test-section">
+        <h2>测试操作</h2>
+        <button id="init-test-data">初始化测试数据</button>
+        <button id="open-app">打开主应用</button>
+        <button id="clear-test-data">清除测试数据</button>
+        <div id="test-result" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>测试用户信息</h2>
+        <p>邮箱：test@example.com</p>
+        <p>密码：password123</p>
+    </div>
+    
+    <script>
+        // 初始化测试数据
+        document.getElementById('init-test-data').addEventListener('click', function() {
+            const testUser = {
+                id: 1,
+                name: '测试用户',
+                email: 'test@example.com',
+                password: 'password123',
+                verified: true,
+                dailyCalorieTarget: 2000,
+                dailyCarbsTarget: 250,
+                dailyProteinTarget: 100,
+                dailyFatTarget: 67
+            };
+            
+            // 创建用户数据库
+            const usersDatabase = [testUser];
+            localStorage.setItem('usersDatabase', JSON.stringify(usersDatabase));
+            
+            // 创建测试营养数据
+            const testNutritionData = {
+                meals: {
+                    breakfast: [],
+                    lunch: [],
+                    dinner: []
+                },
+                totalCalories: 0,
+                totalMacros: {
+                    carbs: 0,
+                    protein: 0,
+                    fat: 0
+                }
+            };
+            localStorage.setItem('nutritionData_1', JSON.stringify(testNutritionData));
+            
+            // 设置当前用户
+            localStorage.setItem('currentUser', JSON.stringify(testUser));
+            
+            document.getElementById('test-result').innerHTML = '<strong>成功：</strong>测试数据已初始化';
+            document.getElementById('test-result').className = 'result success';
+        });
+        
+        // 打开主应用
+        document.getElementById('open-app').addEventListener('click', function() {
+            window.open('index.html', '_blank');
+        });
+        
+        // 清除测试数据
+        document.getElementById('clear-test-data').addEventListener('click', function() {
+            localStorage.removeItem('usersDatabase');
+            localStorage.removeItem('nutritionData_1');
+            localStorage.removeItem('currentUser');
+            
+            document.getElementById('test-result').innerHTML = '<strong>成功：</strong>测试数据已清除';
+            document.getElementById('test-result').className = 'result success';
+        });
+    </script>
+</body>
+</html>

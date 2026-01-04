@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>食物详情页面修复测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .test-section {
+            background-color: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #test-results {
+            white-space: pre-wrap;
+            font-family: monospace;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>食物详情页面修复测试</h1>
+    
+    <div class="test-section">
+        <h2>测试说明</h2>
+        <p>本测试用于验证食物库界面的两个修复：</p>
+        <ul>
+            <li>1. 份量选择按钮功能</li>
+            <li>2. 返回按钮功能</li>
+        </ul>
+        <p>点击下方按钮运行测试，查看测试结果。</p>
+    </div>
+    
+    <div class="test-section">
+        <h2>测试操作</h2>
+        <button id="run-tests">运行测试</button>
+        <button id="open-app">打开应用</button>
+        
+        <h3>测试结果：</h3>
+        <div id="test-results">请点击运行测试按钮...</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>应用预览</h2>
+        <p>您可以在下方查看并手动测试应用：</p>
+        <iframe id="app-iframe" src="index.html" style="display: none;"></iframe>
+    </div>
+    
+    <script>
+        // 测试结果输出
+        let testResults = "";
+        
+        // 运行测试按钮
+        document.getElementById('run-tests').addEventListener('click', function() {
+            testResults = "开始测试食物详情页面修复...\n\n";
+            runAllTests();
+        });
+        
+        // 打开应用按钮
+        document.getElementById('open-app').addEventListener('click', function() {
+            const iframe = document.getElementById('app-iframe');
+            iframe.style.display = 'block';
+            testResults += "已打开应用预览，请在下方iframe中手动测试食物详情页面功能。\n";
+            updateTestResults();
+        });
+        
+        // 更新测试结果显示
+        function updateTestResults() {
+            document.getElementById('test-results').textContent = testResults;
+        }
+        
+        // 模拟打开食物详情页面
+        function simulateOpenFoodDetail() {
+            testResults += "1. 模拟打开食物详情页面...\n";
+            
+            const iframe = document.getElementById('app-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            
+            // 显示食物详情页面，隐藏搜索页面
+            const foodDetailPage = iframeDoc.getElementById('food-detail-page');
+            const searchPage = iframeDoc.getElementById('search-page');
+            
+            if (foodDetailPage && searchPage) {
+                foodDetailPage.classList.remove('hidden');
+                searchPage.classList.add('hidden');
+                testResults += "   ✅ 食物详情页面已显示\n";
+                return true;
+            } else {
+                testResults += "   ❌ 无法找到食物详情页面或搜索页面\n";
+                return false;
+            }
+        }
+        
+        // 测试返回按钮
+        function testBackButton() {
+            testResults += "\n2. 测试返回按钮功能...\n";
+            
+            const iframe = document.getElementById('app-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            
+            // 检查返回按钮是否存在
+            const backButton = iframeDoc.getElementById('back-to-search');
+            if (!backButton) {
+                testResults += "   ❌ 返回按钮不存在\n";
+                return false;
+            }
+            
+            testResults += "   ✅ 返回按钮存在\n";
+            
+            // 模拟点击返回按钮
+            backButton.click();
+            
+            // 检查页面切换是否成功
+            const foodDetailPage = iframeDoc.getElementById('food-detail-page');
+            const searchPage = iframeDoc.getElementById('search-page');
+            
+            if (foodDetailPage && searchPage) {
+                if (foodDetailPage.classList.contains('hidden') && !searchPage.classList.contains('hidden')) {
+                    testResults += "   ✅ 返回按钮功能正常，成功返回搜索页面\n";
+                    return true;
+                } else {
+                    testResults += "   ❌ 返回按钮功能异常，页面切换失败\n";
+                    return false;
+                }
+            } else {
+                testResults += "   ❌ 无法找到页面元素\n";
+                return false;
+            }
+        }
+        
+        // 测试份量选择按钮
+        function testPortionButtons() {
+            testResults += "\n3. 测试份量选择按钮功能...\n";
+            
+            const iframe = document.getElementById('app-iframe');
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            
+            // 获取所有份量按钮
+            const portionButtons = iframeDoc.querySelectorAll('.portion-btn');
+            if (portionButtons.length === 0) {
+                testResults += "   ❌ 份量选择按钮不存在\n";
+                return false;
+            }
+            
+            testResults += `   ✅ 份量选择按钮存在，共${portionButtons.length}个\n`;
+            
+            // 测试点击第一个按钮
+            testResults += "   测试点击第一个份量按钮...\n";
+            portionButtons[0].click();
+            
+            // 检查是否被选中
+            if (portionButtons[0].classList.contains('border-primary')) {
+                testResults += "   ✅ 第一个份量按钮点击后成功选中\n";
+            } else {
+                testResults += "   ❌ 第一个份量按钮点击后未选中\n";
+                return false;
+            }
+            
+            // 测试点击第三个按钮
+            testResults += "   测试点击第三个份量按钮...\n";
+            portionButtons[2].click();
+            
+            // 检查是否被选中
+            if (portionButtons[2].classList.contains('border-primary')) {
+                testResults += "   ✅ 第三个份量按钮点击后成功选中\n";
+                testResults += "   ✅ 份量选择按钮功能正常\n";
+                return true;
+            } else {
+                testResults += "   ❌ 第三个份量按钮点击后未选中\n";
+                return false;
+            }
+        }
+        
+        // 执行所有测试
+        function runAllTests() {
+            // 确保iframe已加载
+            const iframe = document.getElementById('app-iframe');
+            iframe.style.display = 'none';
+            
+            // 设置iframe源并等待加载完成
+            iframe.src = 'index.html';
+            iframe.onload = function() {
+                setTimeout(function() {
+                    testResults += "应用已加载，开始测试...\n\n";
+                    
+                    // 先模拟打开食物详情页面
+                    if (simulateOpenFoodDetail()) {
+                        // 测试份量选择按钮
+                        const portionResult = testPortionButtons();
+                        
+                        // 测试返回按钮
+                        const backResult = testBackButton();
+                        
+                        // 总结测试结果
+                        testResults += "\n=== 测试结果汇总 ===\n";
+                        testResults += `返回按钮测试: ${backResult ? '通过 ✅' : '失败 ❌'}\n`;
+                        testResults += `份量选择按钮测试: ${portionResult ? '通过 ✅' : '失败 ❌'}\n`;
+                        
+                        if (backResult && portionResult) {
+                            testResults += "\n🎉 所有测试通过！食物详情页面修复成功。\n";
+                        } else {
+                            testResults += "\n❌ 部分测试失败，请检查修复。\n";
+                        }
+                    } else {
+                        testResults += "\n❌ 无法打开食物详情页面，测试终止。\n";
+                    }
+                    
+                    updateTestResults();
+                }, 1000); // 等待页面初始化
+            };
+        }
+    </script>
+</body>
+</html>

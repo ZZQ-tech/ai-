@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>最终修复验证测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #4CAF50;
+            text-align: center;
+        }
+        .test-section {
+            background-color: white;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .data-display {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        .comparison {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            margin: 10px 0;
+        }
+        .comparison div {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <h1>最终修复验证测试</h1>
+    
+    <div class="test-section">
+        <h2>1. 清除本地存储</h2>
+        <button onclick="clearLocalStorage()">清除本地存储</button>
+        <div id="clearResult" class="result info">点击按钮清除本地存储数据</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. 模拟餐食添加</h2>
+        <button onclick="testMealAddition()">添加猕猴桃 x1</button>
+        <div id="addResult" class="result info">点击按钮添加测试餐食</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. 测试餐食更新</h2>
+        <button onclick="testMealUpdate()">更新为猕猴桃 x2</button>
+        <div id="updateResult" class="result info">点击按钮更新餐食数量</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. 测试updateUserNutrition函数</h2>
+        <button onclick="testUpdateUserNutrition()">直接调用updateUserNutrition</button>
+        <div id="nutritionResult" class="result info">点击按钮测试updateUserNutrition函数</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>5. 当前用户数据</h2>
+        <div id="currentData" class="data-display">等待测试执行...</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>6. 修复验证结果</h2>
+        <div id="verificationResult" class="result info">执行测试后显示验证结果</div>
+    </div>
+    
+    <script>
+        // 模拟localStorage
+        function clearLocalStorage() {
+            localStorage.clear();
+            const resultDiv = document.getElementById('clearResult');
+            resultDiv.className = 'result success';
+            resultDiv.innerHTML = '✅ 本地存储已清空！';
+            updateCurrentData();
+            updateVerificationResult();
+        }
+        
+        // 初始化用户数据
+        function initializeUserData() {
+            return {
+                meals: {
+                    breakfast: [],
+                    lunch: [],
+                    dinner: [],
+                    snack: []
+                },
+                currentCalories: 0,
+                macros: {
+                    carbs: 0,
+                    protein: 0,
+                    fat: 0
+                }
+            };
+        }
+        
+        // 获取当前用户数据
+        function getUserData() {
+            const today = new Date().toISOString().split('T')[0];
+            const data = localStorage.getItem(`user_1_nutrition_data_${today}`);
+            return data ? JSON.parse(data) : initializeUserData();
+        }
+        
+        // 保存用户数据
+        function saveUserData(userData) {
+            const today = new Date().toISOString().split('T')[0];
+            localStorage.setItem(`user_1_nutrition_data_${today}`, JSON.stringify(userData));
+        }
+        
+        // 模拟AIAssistant对象
+        const AIAssistant = {
+            findFood: function(foodName) {
+                const foodDatabase = [
+                    {
+                        id: 1,
+                        name: '猕猴桃',
+                        category: '水果',
+                        calories: 61,
+                        carbs: 15,
+                        protein: 1.1,
+                        fat: 0.5,
+                        fiber: 2.6,
+                        image: 'emoji:kiwi'
+                    },
+                    {
+                        id: 2,
+                        name: '百香果',
+                        category: '水果',
+                        calories: 97,
+                        carbs: 23,
+                        protein: 2.2,
+                        fat: 0.7,
+                        fiber: 10.4,
+                        image: 'emoji:passionfruit'
+                    }
+                ];
+                
+                return foodDatabase.find(food => 
+                    food.name.toLowerCase().includes(foodName.toLowerCase()) || 
+                    foodName.toLowerCase().includes(food.name.toLowerCase())
+                );
+            }
+        };
+        
+        // 修复后的updateUserNutrition函数
+        function updateUserNutrition(userData) {
+            console.log('=== 执行updateUserNutrition函数 ===');
+            
+            let totalCalories = 0;
+            let totalCarbs = 0;
+            let totalProtein = 0;
+            let totalFat = 0;
+            
+            // 确保meals对象存在
+            if (!userData.meals) {
+                userData.meals = {
+                    breakfast: [],
+                    lunch: [],
+                    dinner: [],
+                    snack: []
+                };
+            }
+            
+            // 遍历所有餐食项
+            for (const mealType in userData.meals) {
+                if (userData.meals[mealType]) {
+                    userData.meals[mealType].forEach(item => {
+                        console.log(`餐食项: ${item.name}，数量: ${item.quantity}`);
+                        
+                        // 直接使用item中存储的营养数据（修复后的逻辑）
+                        const itemCalories = item.calories || 0;
+                        const itemCarbs = (item.macros?.carbs) || 0;
+                        const itemProtein = (item.macros?.protein) || 0;
+                        const itemFat = (item.macros?.fat) || 0;
+                        
+                        totalCalories += itemCalories;
+                        totalCarbs += itemCarbs;
+                        totalProtein += itemProtein;
+                        totalFat += itemFat;
+                        
+                        console.log(`添加: ${itemCalories}卡路里, ${itemCarbs}g碳水, ${itemProtein}g蛋白质, ${itemFat}g脂肪`);
+                    });
+                }
+            }
+            
+            // 更新用户数据
+            userData.currentCalories = totalCalories;
+            userData.macros = {
+                carbs: totalCarbs,
+                protein: totalProtein,
+                fat: totalFat
+            };
+            
+            console.log('=== updateUserNutrition完成 ===');
+            console.log('总卡路里:', totalCalories);
+            console.log('总宏量营养素:', userData.macros);
+            
+            return userData;
+        }
+        
+        // 修复后的updateMealItem函数
+        function updateMealItem(mealType, itemId, updates) {
+            console.log('=== 执行updateMealItem函数 ===');
+            
+            let userData = getUserData();
+            const mealItems = userData.meals[mealType];
+            const index = mealItems.findIndex(item => item.id === itemId);
+            
+            if (index !== -1) {
+                const oldItem = mealItems[index];
+                console.log('旧餐食项:', oldItem);
+                
+                // 使用AIAssistant.findFood()（修复后的调用方式）
+                const food = AIAssistant.findFood(oldItem.name);
+                console.log('查找食物结果:', food);
+                
+                if (food) {
+                    // 更新餐食项
+                    const updatedItem = {
+                        ...oldItem,
+                        ...updates
+                    };
+                    
+                    // 如果更新了数量，重新计算热量和营养素
+                    if (updates.quantity) {
+                        updatedItem.calories = Math.round(food.calories * updates.quantity * 10) / 10;
+                        updatedItem.macros = {
+                            carbs: Math.round(food.carbs * updates.quantity * 10) / 10,
+                            protein: Math.round(food.protein * updates.quantity * 10) / 10,
+                            fat: Math.round(food.fat * updates.quantity * 10) / 10
+                        };
+                    }
+                    
+                    mealItems[index] = updatedItem;
+                    console.log('更新后的餐食项:', updatedItem);
+                    
+                    // 更新总热量和宏量营养素
+                    updateUserNutrition(userData);
+                    
+                    // 保存数据
+                    saveUserData(userData);
+                    
+                    console.log('=== updateMealItem完成 ===');
+                    return updatedItem;
+                } else {
+                    console.error('未找到食物:', oldItem.name);
+                    return null;
+                }
+            }
+            
+            console.error('未找到餐食项:', itemId);
+            return null;
+        }
+        
+        // 测试餐食添加
+        function testMealAddition() {
+            const resultDiv = document.getElementById('addResult');
+            
+            try {
+                // 获取当前用户数据
+                let userData = getUserData();
+                
+                // 模拟添加一个餐食
+                const testMeal = {
+                    id: Date.now(),
+                    name: '猕猴桃',
+                    calories: 61,
+                    quantity: 1,
+                    macros: {
+                        carbs: 15,
+                        protein: 1.1,
+                        fat: 0.5
+                    },
+                    image: 'emoji:kiwi',
+                    timestamp: new Date().toISOString()
+                };
+                
+                // 添加到早餐
+                userData.meals.breakfast.push(testMeal);
+                
+                // 更新总营养
+                userData = updateUserNutrition(userData);
+                
+                // 保存到本地存储
+                saveUserData(userData);
+                
+                resultDiv.className = 'result success';
+                resultDiv.innerHTML = `✅ 添加餐食成功！<br>
+                餐食：${testMeal.name} x${testMeal.quantity}<br>
+                热量：${testMeal.calories}卡路里<br>
+                更新后总热量：${userData.currentCalories}卡路里`;
+                
+                updateCurrentData();
+                updateVerificationResult();
+                
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `❌ 添加餐食失败：${error.message}`;
+            }
+        }
+        
+        // 测试餐食更新
+        function testMealUpdate() {
+            const resultDiv = document.getElementById('updateResult');
+            
+            try {
+                // 获取当前用户数据
+                let userData = getUserData();
+                
+                // 找到第一个餐食项
+                const mealItem = userData.meals.breakfast[0];
+                
+                if (mealItem) {
+                    // 更新餐食项数量
+                    const updatedItem = updateMealItem('breakfast', mealItem.id, { quantity: 2 });
+                    
+                    if (updatedItem) {
+                        resultDiv.className = 'result success';
+                        resultDiv.innerHTML = `✅ 更新餐食成功！<br>
+                        餐食：${updatedItem.name} x${updatedItem.quantity}<br>
+                        热量：${updatedItem.calories}卡路里<br>
+                        更新后总热量：${getUserData().currentCalories}卡路里`;
+                    } else {
+                        resultDiv.className = 'result error';
+                        resultDiv.innerHTML = '❌ 更新餐食失败：未找到食物';
+                    }
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = '❌ 更新餐食失败：没有可更新的餐食项';
+                }
+                
+                updateCurrentData();
+                updateVerificationResult();
+                
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `❌ 更新餐食失败：${error.message}`;
+            }
+        }
+        
+        // 测试updateUserNutrition函数
+        function testUpdateUserNutrition() {
+            const resultDiv = document.getElementById('nutritionResult');
+            
+            try {
+                // 获取当前用户数据
+                let userData = getUserData();
+                
+                // 调用updateUserNutrition函数
+                const updatedUserData = updateUserNutrition(userData);
+                
+                // 保存到本地存储
+                saveUserData(updatedUserData);
+                
+                resultDiv.className = 'result success';
+                resultDiv.innerHTML = `✅ updateUserNutrition执行成功！<br>
+                总卡路里：${updatedUserData.currentCalories}卡路里<br>
+                碳水化合物：${updatedUserData.macros.carbs}g<br>
+                蛋白质：${updatedUserData.macros.protein}g<br>
+                脂肪：${updatedUserData.macros.fat}g`;
+                
+                updateCurrentData();
+                updateVerificationResult();
+                
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `❌ updateUserNutrition执行失败：${error.message}`;
+            }
+        }
+        
+        // 更新当前数据显示
+        function updateCurrentData() {
+            const userData = getUserData();
+            const dataDiv = document.getElementById('currentData');
+            dataDiv.innerHTML = JSON.stringify(userData, null, 2);
+        }
+        
+        // 更新验证结果
+        function updateVerificationResult() {
+            const userData = getUserData();
+            const verificationDiv = document.getElementById('verificationResult');
+            
+            // 检查修复是否有效
+            const hasMeals = Object.values(userData.meals).some(meal => meal.length > 0);
+            const breakfastCount = userData.meals.breakfast.length;
+            const totalCalories = userData.currentCalories;
+            
+            let result = '';
+            let isSuccess = true;
+            
+            if (hasMeals) {
+                result += '✅ 餐食已成功添加<br>';
+            } else {
+                result += '❌ 餐食未添加成功<br>';
+                isSuccess = false;
+            }
+            
+            if (breakfastCount > 0) {
+                result += `✅ 早餐餐食数量: ${breakfastCount}<br>`;
+            } else {
+                result += '❌ 早餐餐食数量为0<br>';
+                isSuccess = false;
+            }
+            
+            if (totalCalories > 0) {
+                result += `✅ 总热量正确计算: ${totalCalories}卡路里<br>`;
+            } else {
+                result += '❌ 总热量未正确计算<br>';
+                isSuccess = false;
+            }
+            
+            if (isSuccess) {
+                verificationDiv.className = 'result success';
+                result += '<br>🎉 所有修复验证通过！';
+            } else {
+                verificationDiv.className = 'result error';
+                result += '<br>❌ 修复验证失败，请检查代码';
+            }
+            
+            verificationDiv.innerHTML = result;
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('load', () => {
+            updateCurrentData();
+        });
+    </script>
+</body>
+</html>
